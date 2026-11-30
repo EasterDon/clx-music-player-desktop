@@ -64,27 +64,45 @@ pub fn parse_lrc_text(raw: &str) -> Vec<LyricLine> {
     out
 }
 
-pub fn lyric_index_at_time(lines: &[LyricLine], time: f64) -> Option<usize> {
+/// 二分：最大的 i 满足 lines[i].time <= time；尚未到首句则 None。
+fn binary_search_lyric_index(lines: &[LyricLine], time: f64) -> Option<usize> {
+    let mut lo = 0usize;
+    let mut hi = lines.len();
+    while lo < hi {
+        let mid = (lo + hi) / 2;
+        if lines[mid].time <= time {
+            lo = mid + 1;
+        } else {
+            hi = mid;
+        }
+    }
+    lo.checked_sub(1)
+}
+
+/// 按播放时间定位歌词行。顺播时从 `from_index` 向前推进；回退/seek 时用二分。
+pub fn lyric_index_at_time_from(
+    lines: &[LyricLine],
+    time: f64,
+    from_index: usize,
+) -> Option<usize> {
     if lines.is_empty() {
         return None;
     }
-    let mut idx = None;
-    for i in 0..lines.len() {
-        let cur = lines[i].time;
-        let next = lines.get(i + 1).map(|l| l.time);
-        match next {
-            Some(n) if time >= cur && time < n => {
-                idx = Some(i);
-                break;
-            }
-            None if time >= cur => {
-                idx = Some(i);
-                break;
-            }
-            _ => {}
-        }
+
+    let start = from_index.min(lines.len() - 1);
+    if time < lines[start].time {
+        return binary_search_lyric_index(lines, time);
     }
-    idx
+
+    let mut i = start;
+    while i + 1 < lines.len() && time >= lines[i + 1].time {
+        i += 1;
+    }
+    Some(i)
+}
+
+pub fn lyric_index_at_time(lines: &[LyricLine], time: f64) -> Option<usize> {
+    lyric_index_at_time_from(lines, time, 0)
 }
 
 #[cfg(test)]
@@ -103,5 +121,13 @@ mod tests {
     fn lyric_index_at_time_picks_active_line() {
         let lines = parse_lrc_text("[00:00.00]a\n[00:05.00]b\n[00:10.00]c");
         assert_eq!(lyric_index_at_time(&lines, 5.5), Some(1));
+    }
+
+    #[test]
+    fn lyric_index_forward_and_seek_back() {
+        let lines = parse_lrc_text("[00:00.00]a\n[00:05.00]b\n[00:10.00]c");
+        assert_eq!(lyric_index_at_time_from(&lines, 10.5, 1), Some(2));
+        assert_eq!(lyric_index_at_time_from(&lines, 1.0, 2), Some(0));
+        assert_eq!(lyric_index_at_time_from(&lines, -1.0, 0), None);
     }
 }

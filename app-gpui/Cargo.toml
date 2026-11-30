@@ -16,16 +16,11 @@ install-dir = "clx-music-player"
 # 开始菜单快捷方式
 enable-elevated-update-task = false
 
-[build-dependencies]
+# 仅 Windows 打包时用：PNG→ICO 并嵌入 exe（见 build.rs）
+[target.'cfg(windows)'.build-dependencies]
 winres = "0.1"
-
-[build-dependencies.image]
-version = "0.25"
-default-features = false
-features = ["png"]
-
-[build-dependencies.ico]
-version = "0.5"
+image = { version = "0.25", default-features = false, features = ["png"] }
+ico = "0.5"
 
 [dependencies]
 clx-core = { path = "../crates/clx-core" }

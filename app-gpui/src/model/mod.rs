@@ -93,6 +93,8 @@ pub struct ClxState {
     pub app_info: AppInfo,
     pub filter: String,
     pub current: Option<MusicItem>,
+    /// 当前曲在 `music_list` 中的下标。
+    pub current_index: Option<usize>,
     pub lyrics: Arc<Vec<LyricLine>>,
     pub current_lyric_index: Option<usize>,
     pub play_mode: PlayMode,
@@ -167,6 +169,7 @@ impl ClxState {
             },
             filter: String::new(),
             current: None,
+            current_index: None,
             lyrics: Arc::new(Vec::new()),
             current_lyric_index: None,
             play_mode: PlayMode::Listen,
@@ -264,6 +267,7 @@ impl ClxState {
         // 防止旧曲在加载新曲期间被 Resume 重新播放而叠加。
         let _ = self.audio.to_audio.send(UiToAudio::Stop);
         self.is_playing = false;
+        self.current_index = self.music_list.iter().position(|m| m.id == item.id);
         self.current = Some(item.clone());
         self.lyrics = Arc::new(Vec::new());
         self.current_lyric_index = None;
@@ -519,44 +523,37 @@ impl ClxState {
         true
     }
 
+    /// 按相对位移取相邻曲（环形）；列表空或未选中时返回 None。
+    pub fn adjacent_music(&self, delta: isize) -> Option<MusicItem> {
+        let len = self.music_list.len();
+        if len == 0 {
+            return None;
+        }
+        let idx = self.current_index?;
+        let next = (idx as isize + delta).rem_euclid(len as isize) as usize;
+        self.music_list.get(next).cloned()
+    }
+
     pub fn previous_track(&mut self) {
-        let Some(cur_id) = self.current.as_ref().map(|m| m.id) else {
+        let Some(pre) = self.adjacent_music(-1) else {
             return;
         };
         self.pause_playback();
-        let list = &self.music_list;
-        if list.is_empty() {
-            return;
-        }
-        let idx = list.iter().position(|m| m.id == cur_id).unwrap_or(0);
-        let pre = if idx > 0 {
-            list[idx - 1].clone()
-        } else {
-            list[list.len() - 1].clone()
-        };
         self.select_music(pre);
     }
 
     pub fn next_track(&mut self) {
-        let Some(cur_id) = self.current.as_ref().map(|m| m.id) else {
+        let Some(nxt) = self.adjacent_music(1) else {
             return;
         };
         self.pause_playback();
-        let list = &self.music_list;
-        if list.is_empty() {
-            return;
-        }
-        let idx = list.iter().position(|m| m.id == cur_id).unwrap_or(0);
-        let nxt = if idx + 1 < list.len() {
-            list[idx + 1].clone()
-        } else {
-            list[0].clone()
-        };
         self.select_music(nxt);
     }
 
     pub fn sync_lyric_index(&mut self) {
-        self.current_lyric_index = lyrics::lyric_index_at_time(&self.lyrics, self.current_time);
+        let from = self.current_lyric_index.unwrap_or(0);
+        self.current_lyric_index =
+            lyrics::lyric_index_at_time_from(&self.lyrics, self.current_time, from);
     }
 
     pub fn is_elevated_now() -> bool {
@@ -630,6 +627,21 @@ impl ClxState {
     }
 }
 
+/// 可中断延时：按短切片 sleep，F2 清 flag 后尽快退出。返回是否完整睡完。
+fn interruptible_sleep(ms: u64, flag: &AtomicBool) -> bool {
+    const SLICE_MS: u64 = 20;
+    let mut remaining = ms;
+    while remaining > 0 {
+        if !flag.load(Ordering::SeqCst) {
+            return false;
+        }
+        let step = remaining.min(SLICE_MS);
+        thread::sleep(Duration::from_millis(step));
+        remaining -= step;
+    }
+    flag.load(Ordering::SeqCst)
+}
+
 fn run_script_notation(
     notation: &[serde_json::Value],
     enigo: &clx_core::SharedEnigo,
@@ -640,30 +652,33 @@ fn run_script_notation(
         if !flag.load(Ordering::SeqCst) {
             break;
         }
-        if let Some(ms) = v.as_f64() {
-            if ms > 0.0 {
-                thread::sleep(Duration::from_millis(ms as u64));
+        let delay_ms = v
+            .as_f64()
+            .filter(|ms| *ms > 0.0)
+            .map(|ms| ms as u64)
+            .or_else(|| v.as_u64())
+            .or_else(|| v.as_i64().filter(|ms| *ms > 0).map(|ms| ms as u64));
+
+        if let Some(ms) = delay_ms {
+            if !interruptible_sleep(ms, flag) {
+                break;
             }
-        } else if let Some(ms) = v.as_u64() {
-            thread::sleep(Duration::from_millis(ms));
-        } else if let Some(ms) = v.as_i64() {
-            if ms > 0 {
-                thread::sleep(Duration::from_millis(ms as u64));
+            continue;
+        }
+
+        let Some(s) = v.as_str() else {
+            continue;
+        };
+        let keys: Vec<String> = s.chars().map(|ch| ch.to_string()).collect();
+        if keys.is_empty() {
+            continue;
+        }
+        if let Ok(mut g) = enigo.lock() {
+            if let Err(e) = clx_core::click_keys(&mut *g, &keys) {
+                send_task(tx, MainTask::Toast(format!("按键失败: {e}")));
             }
-        } else if let Some(s) = v.as_str() {
-            for ch in s.chars() {
-                if !flag.load(Ordering::SeqCst) {
-                    break;
-                }
-                let key = ch.to_string();
-                if let Ok(mut g) = enigo.lock() {
-                    if let Err(e) = clx_core::click(&mut *g, &key) {
-                        send_task(&tx, MainTask::Toast(format!("按键失败: {e}")));
-                    }
-                } else {
-                    send_task(&tx, MainTask::Toast("键鼠模拟器被占用".into()));
-                }
-            }
+        } else {
+            send_task(tx, MainTask::Toast("键鼠模拟器被占用".into()));
         }
     }
 }
@@ -674,6 +689,10 @@ impl ClxState {
             MainTask::MusicList(res) => match res {
                 Ok(list) => {
                     self.music_list = list;
+                    self.current_index = self
+                        .current
+                        .as_ref()
+                        .and_then(|c| self.music_list.iter().position(|m| m.id == c.id));
                     self.rebuild_filtered_display();
                     self.music_covers = Arc::new(HashMap::new());
                     self.music_cover_failed.clear();
