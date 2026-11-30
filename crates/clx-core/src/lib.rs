@@ -16,8 +16,8 @@ pub fn new_shared_enigo() -> Result<SharedEnigo, NewConError> {
     Ok(Arc::new(Mutex::new(Enigo::new(&Settings::default())?)))
 }
 
-fn first_char(key: &str) -> char {
-    key.chars().next().expect("按键字符串不能为空")
+fn first_char(key: &str) -> Option<char> {
+    key.chars().next()
 }
 
 /// 在主线程上执行按键模拟，并同步等待结果。
@@ -62,16 +62,21 @@ fn on_main_thread<R: Send>(f: impl FnOnce() -> R + Send) -> R {
 }
 
 pub fn click(enigo: &mut Enigo, key: &str) -> Result<(), InputError> {
-    let s = first_char(key);
+    let Some(s) = first_char(key) else {
+        return Ok(());
+    };
     on_main_thread(move || enigo.key(Key::Unicode(s), Direction::Click))
 }
 
 /// 一次主线程派发内连续点击多个键，减少和弦场景下的跨线程往返。
 pub fn click_keys<S: AsRef<str>>(enigo: &mut Enigo, keys: &[S]) -> Result<(), InputError> {
-    if keys.is_empty() {
+    let chars: Vec<char> = keys
+        .iter()
+        .filter_map(|k| first_char(k.as_ref()))
+        .collect();
+    if chars.is_empty() {
         return Ok(());
     }
-    let chars: Vec<char> = keys.iter().map(|k| first_char(k.as_ref())).collect();
     on_main_thread(move || {
         for s in chars {
             enigo.key(Key::Unicode(s), Direction::Click)?;

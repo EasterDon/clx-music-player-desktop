@@ -19,6 +19,9 @@ export const use_music_selection = (
     lyrics: false,
   });
 
+  /** 切歌代数：丢弃过期的歌词响应，避免快速连点串台。 */
+  let load_generation = 0;
+
   const spinning = computed(() => {
     if (!music_state.choose) return false;
     return !music_state.lyrics;
@@ -31,6 +34,7 @@ export const use_music_selection = (
     if (music_store.current_music && music_store.current_music.id === music.id) {
       return void 0;
     }
+    const gen = ++load_generation;
     music_state.choose = true;
     music_state.lyrics = false;
     // 切歌时只暂停，不重置歌词位移，避免上一首歌词先跳到顶部。
@@ -38,9 +42,13 @@ export const use_music_selection = (
     music_store.select_music(music);
     try {
       const lyrics_string = await get_music_lyrics(music.id);
+      if (gen !== load_generation) return void 0;
       set_lyrics(lyrics_string);
       music_state.lyrics = true;
     } catch (err) {
+      if (gen !== load_generation) return void 0;
+      // 失败则结束 loading，避免转圈卡住。
+      music_state.choose = false;
       music_state.lyrics = false;
       if (err instanceof Error) {
         message.error(err.message);

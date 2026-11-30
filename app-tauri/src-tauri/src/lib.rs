@@ -65,12 +65,6 @@ fn take_startup_elevation_toast() -> Option<String> {
 }
 
 #[tauri::command]
-fn click(enigo_state: State<EnigoState>, key: String) -> Result<(), String> {
-    let mut enigo = enigo_state.0.lock().map_err(|e| e.to_string())?;
-    clx_core::click(&mut *enigo, &key).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
 fn click_keys(enigo_state: State<EnigoState>, keys: Vec<String>) -> Result<(), String> {
     let mut enigo = enigo_state.0.lock().map_err(|e| e.to_string())?;
     clx_core::click_keys(&mut *enigo, &keys).map_err(|e| e.to_string())
@@ -90,7 +84,6 @@ pub fn run() {
             clx_core::new_shared_enigo().expect("初始化 Enigo 失败"),
         ))
         .invoke_handler(tauri::generate_handler![
-            click,
             click_keys,
             get_elevation_state,
             set_launch_as_administrator,

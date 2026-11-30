@@ -16,6 +16,9 @@ pub(crate) fn open_script_dialog(
     author: String,
 ) {
     window.open_dialog(cx, move |dialog, _, _| {
+        // Fn 闭包可能被多次调用：每轮 clone / 现取文案，避免移出捕获变量。
+        let title = title.clone();
+        let author = author.clone();
         dialog
             .title(DialogTitle::new().child("自动演奏中…"))
             .child(
@@ -23,7 +26,6 @@ pub(crate) fn open_script_dialog(
                     .child(format!("当前演奏歌曲：{title}")),
             )
             .child(DialogDescription::new().child(format!("作者：{author}")))
-            // Fn 闭包可能被多次调用，文案在闭包内生成，避免移出捕获变量。
             .child(DialogDescription::new().child(fkey_hint::stop_script_hint()))
     });
 }
