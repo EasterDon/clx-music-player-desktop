@@ -23,7 +23,7 @@ import {
   get_elevation_state,
   restart_as_admin,
   set_launch_as_administrator,
-} from "@/util/elevation";
+} from "@/tauri";
 import { faqData } from "./faq";
 
 const config_store = use_config_store();

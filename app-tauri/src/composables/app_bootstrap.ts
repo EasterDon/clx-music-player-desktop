@@ -1,6 +1,6 @@
 import { onMounted } from "vue";
 import { message } from "ant-design-vue";
-import { take_startup_elevation_toast } from "@/util/elevation";
+import { take_startup_elevation_toast } from "@/tauri";
 
 /**
  * 应用启动：拉曲库与软件信息（全局快捷键按演奏模式另行注册）。

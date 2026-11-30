@@ -1,7 +1,8 @@
 import { reactive, ref } from "vue";
 import { defineStore } from "pinia";
 import { message } from "ant-design-vue";
-import { delay, click } from "@/util";
+import { delay } from "@/util";
+import { click } from "@/tauri";
 
 export const use_music_store = defineStore("songs", () => {
   /** 当前选中歌曲信息 */
@@ -13,10 +14,6 @@ export const use_music_store = defineStore("songs", () => {
 
   /** 歌曲列表 */
   const music_list = reactive<MusicList>([]);
-  const set_current_music = (id: number) => {
-    const result = music_list.find((item) => item.id === id);
-    current_music.value = result ? result : null;
-  };
 
   /** 是否播放中 */
   const is_playing = ref(false);
@@ -59,7 +56,6 @@ export const use_music_store = defineStore("songs", () => {
     music_list,
     continue_play,
     set_music_list,
-    set_current_music,
     is_playing,
     set_is_playing,
     play,
