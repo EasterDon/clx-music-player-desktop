@@ -65,3 +65,17 @@ pub fn click(enigo: &mut Enigo, key: &str) -> Result<(), InputError> {
     let s = first_char(key);
     on_main_thread(move || enigo.key(Key::Unicode(s), Direction::Click))
 }
+
+/// 一次主线程派发内连续点击多个键，减少和弦场景下的跨线程往返。
+pub fn click_keys<S: AsRef<str>>(enigo: &mut Enigo, keys: &[S]) -> Result<(), InputError> {
+    if keys.is_empty() {
+        return Ok(());
+    }
+    let chars: Vec<char> = keys.iter().map(|k| first_char(k.as_ref())).collect();
+    on_main_thread(move || {
+        for s in chars {
+            enigo.key(Key::Unicode(s), Direction::Click)?;
+        }
+        Ok(())
+    })
+}

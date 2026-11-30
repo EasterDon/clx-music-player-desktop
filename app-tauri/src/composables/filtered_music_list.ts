@@ -12,15 +12,15 @@ export const use_filtered_music_list = () => {
   const music_list_display = computed(() => {
     const text = filter_text.value.trim().toLowerCase();
     if (!text) {
-      return [...music_store.music_list];
+      return music_store.music_list;
     }
-    return music_store.music_list.filter(
-      (music) => music.name.toLowerCase().indexOf(text) > -1,
+    return music_store.music_list.filter((music) =>
+      music.name.toLowerCase().includes(text),
     );
   });
 
   const on_music_filter = (e: ChangeEvent) => {
-    filter_text.value = e.target.value?.trim() ?? "";
+    filter_text.value = e.target.value ?? "";
   };
 
   return { music_list_display, on_music_filter };

@@ -28,14 +28,14 @@ export const use_music_selection = (
    * 切换当前曲目：拉歌词并更新子组件；不自动播放，需用户点播放。
    */
   const set_current_music = async (music: MusicListItem) => {
-    music_state.choose = true;
-    music_state.lyrics = false;
     if (music_store.current_music && music_store.current_music.id === music.id) {
       return void 0;
     }
+    music_state.choose = true;
+    music_state.lyrics = false;
     // 切歌时只暂停，不重置歌词位移，避免上一首歌词先跳到顶部。
     audio_pause();
-    music_store.current_music = music;
+    music_store.select_music(music);
     try {
       const lyrics_string = await get_music_lyrics(music.id);
       set_lyrics(lyrics_string);
