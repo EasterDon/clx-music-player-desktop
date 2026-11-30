@@ -350,7 +350,6 @@ onMounted(() => {
 defineExpose({
   audio_play,
   audio_pause,
-  audio_end,
   set_lyrics,
   previous_track,
   next_track,

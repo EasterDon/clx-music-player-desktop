@@ -23,5 +23,5 @@ export const use_filtered_music_list = () => {
     filter_text.value = e.target.value?.trim() ?? "";
   };
 
-  return { music_list_display, on_music_filter, filter_text };
+  return { music_list_display, on_music_filter };
 };

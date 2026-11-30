@@ -65,13 +65,3 @@ pub fn click(enigo: &mut Enigo, key: &str) -> Result<(), InputError> {
     let s = first_char(key);
     on_main_thread(move || enigo.key(Key::Unicode(s), Direction::Click))
 }
-
-pub fn click_down(enigo: &mut Enigo, key: &str) -> Result<(), InputError> {
-    let s = first_char(key);
-    on_main_thread(move || enigo.key(Key::Unicode(s), Direction::Press))
-}
-
-pub fn click_up(enigo: &mut Enigo, key: &str) -> Result<(), InputError> {
-    let s = first_char(key);
-    on_main_thread(move || enigo.key(Key::Unicode(s), Direction::Release))
-}

@@ -44,7 +44,6 @@ export const use_lyrics_player_bridge = () => {
   };
 
   return {
-    lyric_ref,
     current_time,
     duration,
     mobile_show_lyrics,

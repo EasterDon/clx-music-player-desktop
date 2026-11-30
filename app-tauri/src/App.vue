@@ -203,10 +203,6 @@ const cover_src = computed(() =>
 </template>
 
 <style lang="less" scoped>
-.audio {
-  display: none;
-}
-
 .settings-open {
   display: flex;
   align-items: center;

@@ -17,17 +17,15 @@ export const use_music_selection = (
   const music_state = reactive({
     choose: false,
     lyrics: false,
-    script: true,
   });
 
   const spinning = computed(() => {
     if (!music_state.choose) return false;
-    return !(music_state.lyrics && music_state.script);
+    return !music_state.lyrics;
   });
 
   /**
    * 切换当前曲目：拉歌词并更新子组件；不自动播放，需用户点播放。
-   * script 标记预留给后续谱面相关流程（与全局 loading 条件一致）。
    */
   const set_current_music = async (music: MusicListItem) => {
     music_state.choose = true;
@@ -63,7 +61,6 @@ export const use_music_selection = (
   };
 
   return {
-    music_state,
     spinning,
     set_current_music,
     init_music_list,

@@ -69,18 +69,6 @@ fn click(enigo_state: State<EnigoState>, key: String) -> Result<(), String> {
     clx_core::click(&mut *enigo, &key).map_err(|e| e.to_string())
 }
 
-#[tauri::command]
-fn click_down(enigo_state: State<EnigoState>, key: String) -> Result<(), String> {
-    let mut enigo = enigo_state.0.lock().map_err(|e| e.to_string())?;
-    clx_core::click_down(&mut *enigo, &key).map_err(|e| e.to_string())
-}
-
-#[tauri::command]
-fn click_up(enigo_state: State<EnigoState>, key: String) -> Result<(), String> {
-    let mut enigo = enigo_state.0.lock().map_err(|e| e.to_string())?;
-    clx_core::click_up(&mut *enigo, &key).map_err(|e| e.to_string())
-}
-
 #[cfg_attr(mobile, tauri::mobile_entry_point)]
 pub fn run() {
     let cfg = app_config::load();
@@ -96,8 +84,6 @@ pub fn run() {
         ))
         .invoke_handler(tauri::generate_handler![
             click,
-            click_down,
-            click_up,
             get_elevation_state,
             set_launch_as_administrator,
             restart_as_admin,
