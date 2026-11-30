@@ -11,16 +11,16 @@ use std::sync::Arc;
 
 pub(crate) fn music_list_panel(
     colors: &Palette,
-    items: Vec<MusicItem>,
+    items: Arc<Vec<MusicItem>>,
     current_id: Option<i64>,
     model: Entity<ClxState>,
     grid: bool,
     music_covers: Arc<HashMap<i64, Arc<Image>>>,
-    music_cover_failed: HashSet<i64>,
+    music_cover_failed: Arc<HashSet<i64>>,
 ) -> impl IntoElement {
     if grid {
         let covers_grid = Arc::clone(&music_covers);
-        let failed_grid = music_cover_failed.clone();
+        let failed_grid = Arc::clone(&music_cover_failed);
         let mut grid_el = div()
             .w_full()
             .min_w(px(0.0))
@@ -29,7 +29,7 @@ pub(crate) fn music_list_panel(
             .flex_wrap()
             .justify_center()
             .gap(px(8.0))
-            .children(items.into_iter().map(move |item| {
+            .children(items.iter().cloned().map(move |item| {
                 let sel = current_id == Some(item.id);
                 let loaded = covers_grid.get(&item.id).cloned();
                 let cover_failed = failed_grid.contains(&item.id);
@@ -52,7 +52,7 @@ pub(crate) fn music_list_panel(
             .flex()
             .flex_col()
             .gap(px(6.0))
-            .children(items.into_iter().map(move |item| {
+            .children(items.iter().cloned().map(move |item| {
                 let sel = current_id == Some(item.id);
                 let loaded = music_covers.get(&item.id).cloned();
                 let cover_failed = music_cover_failed.contains(&item.id);
@@ -69,91 +69,85 @@ pub(crate) fn music_list_panel(
     }
 }
 
-fn music_item_cover_square_top(
-                colors: &Palette,
-    loaded: Option<Arc<Image>>,
-    cover_failed: bool,
-    initial: SharedString,
-) -> impl IntoElement {
-    let init = initial.clone();
-    let h = px(GRID_CARD_COVER_SZ);
-    let inner = match loaded {
-        Some(arc_img) => div()
-            .w_full()
-            .h(h)
-            .overflow_hidden()
-            .flex()
-            .items_center()
-            .justify_center()
-            .child(
-                img(arc_img)
-                    .flex_none()
-                    .object_fit(ObjectFit::Cover)
-                    .w(h)
-                    .h(h),
-            ),
-        None if cover_failed => div()
-            .w_full()
-            .h(h)
-            .flex()
-            .items_center()
-            .justify_center()
-            .bg(colors.bg_placeholder)
-            .text_sm()
-            .text_color(colors.text_secondary)
-            .child(init.clone()),
-        None => div().w_full().h(h).bg(colors.bg_placeholder),
-    };
-    div()
-        .w_full()
-        .h(h)
-        .flex_shrink_0()
-        .rounded(px(8.0))
-        .overflow_hidden()
-        .bg(colors.bg_placeholder)
-        .child(inner)
+enum CoverShape {
+    /// 网格：上方方形封面
+    GridSquare,
+    /// 窄屏列表：左侧圆形封面
+    RowCircle,
 }
 
-fn music_item_cover_row_circle(
-                colors: &Palette,
+fn music_item_cover(
+    colors: &Palette,
+    shape: CoverShape,
     loaded: Option<Arc<Image>>,
     cover_failed: bool,
     initial: SharedString,
 ) -> impl IntoElement {
+    let (side, fail_text_xs) = match shape {
+        CoverShape::GridSquare => (px(GRID_CARD_COVER_SZ), false),
+        CoverShape::RowCircle => (px(60.0), true),
+    };
+    let full_width = matches!(shape, CoverShape::GridSquare);
     let init = initial.clone();
-    let side = px(60.0);
+
+    let mut shell = div()
+        .flex_shrink_0()
+        .overflow_hidden()
+        .bg(colors.bg_placeholder);
+    shell = match shape {
+        CoverShape::GridSquare => shell.w_full().h(side).rounded(px(8.0)),
+        CoverShape::RowCircle => shell.w(side).h(side).rounded_full(),
+    };
+
     let inner = match loaded {
-        Some(arc_img) => div()
-            .w(side)
-            .h(side)
-            .overflow_hidden()
-            .child(
+        Some(arc_img) => {
+            let mut box_el = div().overflow_hidden().child(
                 img(arc_img)
                     .flex_none()
                     .object_fit(ObjectFit::Cover)
                     .w(side)
                     .h(side),
-            ),
-        None if cover_failed => div()
-            .w(side)
-            .h(side)
-            .flex()
-            .items_center()
-            .justify_center()
-            .bg(colors.bg_placeholder)
-            .text_xs()
-            .text_color(colors.text_secondary)
-            .child(init.clone()),
-        None => div().w(side).h(side).bg(colors.bg_placeholder),
+            );
+            box_el = if full_width {
+                box_el
+                    .w_full()
+                    .h(side)
+                    .flex()
+                    .items_center()
+                    .justify_center()
+            } else {
+                box_el.w(side).h(side)
+            };
+            box_el
+        }
+        None if cover_failed => {
+            let mut box_el = div()
+                .flex()
+                .items_center()
+                .justify_center()
+                .bg(colors.bg_placeholder)
+                .text_color(colors.text_secondary)
+                .child(init);
+            box_el = if full_width {
+                box_el.w_full().h(side).text_sm()
+            } else {
+                box_el.w(side).h(side)
+            };
+            if fail_text_xs {
+                box_el = box_el.text_xs();
+            }
+            box_el
+        }
+        None => {
+            if full_width {
+                div().w_full().h(side).bg(colors.bg_placeholder)
+            } else {
+                div().w(side).h(side).bg(colors.bg_placeholder)
+            }
+        }
     };
-    div()
-        .w(side)
-        .h(side)
-        .flex_shrink_0()
-        .rounded_full()
-        .overflow_hidden()
-        .bg(colors.bg_placeholder)
-        .child(inner)
+
+    shell.child(inner)
 }
 
 fn music_list_item(
@@ -203,8 +197,9 @@ fn music_list_item(
                     c.notify();
                 });
             })
-            .child(music_item_cover_square_top(
+            .child(music_item_cover(
                 colors,
+                CoverShape::GridSquare,
                 cover_loaded,
                 cover_failed,
                 initial.clone(),
@@ -258,8 +253,9 @@ fn music_list_item(
                     c.notify();
                 });
             })
-            .child(music_item_cover_row_circle(
+            .child(music_item_cover(
                 colors,
+                CoverShape::RowCircle,
                 cover_loaded,
                 cover_failed,
                 initial,

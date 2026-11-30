@@ -1,6 +1,7 @@
+use crate::services::fkey_hint;
 use gpui_kit::component::WindowExt as _;
-use gpui_kit::component::notification::Notification;
 use gpui_kit::component::dialog::{DialogDescription, DialogTitle};
+use gpui_kit::component::notification::Notification;
 use gpui_kit::prelude::*;
 use gpui_kit::*;
 
@@ -22,7 +23,8 @@ pub(crate) fn open_script_dialog(
                     .child(format!("当前演奏歌曲：{title}")),
             )
             .child(DialogDescription::new().child(format!("作者：{author}")))
-            .child(DialogDescription::new().child("按 F2 可停止"))
+            // Fn 闭包可能被多次调用，文案在闭包内生成，避免移出捕获变量。
+            .child(DialogDescription::new().child(fkey_hint::stop_script_hint()))
     });
 }
 

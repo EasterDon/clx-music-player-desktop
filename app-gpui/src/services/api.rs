@@ -45,8 +45,9 @@ pub struct MusicItem {
 
 #[derive(Debug, Clone, Deserialize)]
 pub struct AppInfo {
-    #[allow(dead_code)]
-    pub id: i64,
+    /// 后端返回字段，客户端未使用。
+    #[serde(default, rename = "id")]
+    pub(crate) _id: i64,
     pub announcement: String,
     pub app_version: String,
     pub app_download_link: String,

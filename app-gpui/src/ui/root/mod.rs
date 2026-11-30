@@ -336,7 +336,7 @@ impl Render for RootView {
                 .to_f64() as f32;
             let _ = cx.update_entity(&model, |st, c| {
                 let ids = cover_ids_for_visible(
-                    &st.filtered_display,
+                    st.filtered_display.as_slice(),
                     is_desktop_w,
                     grid_w,
                     sy,
@@ -365,7 +365,7 @@ impl Render for RootView {
                 let vh = scroll_h.bounds().size.height.to_f64() as f32;
                 let _ = cx.update_entity(&model, |st, c| {
                     let ids = cover_ids_for_visible(
-                        &st.filtered_display,
+                        st.filtered_display.as_slice(),
                         is_desktop_w,
                         grid_w,
                         sy,
@@ -383,18 +383,18 @@ impl Render for RootView {
         let want_toast = cx.read_entity(&self.model, |s, _| s.toast.clone());
 
         let root_el = cx.read_entity(&self.model, move |s, _| {
-            let list = s.filtered_display.clone();
+            let list = Arc::clone(&s.filtered_display);
             let current_id = s.current.as_ref().map(|m| m.id);
             let play_mode = s.play_mode;
             let launch_as_administrator = s.launch_as_administrator;
-            let is_elevated = ClxState::is_elevated_now();
+            let is_elevated = s.is_elevated;
             let update_badge = s.app_info.app_version != APP_VERSION;
             let announcement = s.app_info.announcement.clone();
             let remote_ver = s.app_info.app_version.clone();
             let version_desc = s.app_info.app_version_description.clone();
             let download_link = s.app_info.app_download_link.clone();
             let music_covers = Arc::clone(&s.music_covers);
-            let music_cover_failed = s.music_cover_failed.clone();
+            let music_cover_failed = Arc::clone(&s.music_cover_failed);
 
             let list_pane = {
                 let m = model.clone();

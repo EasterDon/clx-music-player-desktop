@@ -46,7 +46,7 @@ pub fn settings_drawer(
                 .flex_col()
                 .gap(px(8.0))
                 .child(settings_section_title(colors, "公告"))
-                .child(settings_card(colors).child(
+                .child(settings_card().child(
                     div()
                         .text_sm()
                         .text_color(colors.text_primary)
@@ -61,7 +61,7 @@ pub fn settings_drawer(
                 .gap(px(8.0))
                 .child(settings_section_title(colors, "演奏模式"))
                 .child(
-                    settings_card(colors)
+                    settings_card()
                         .child(
                             div()
                                 .text_xs()
@@ -87,7 +87,7 @@ pub fn settings_drawer(
         ))
         .child(settings_divider(colors))
         .child({
-            let mut version_card = settings_card(colors);
+            let mut version_card = settings_card();
             version_card =
                 version_card.child(settings_kv_row(colors, "本地版本", APP_VERSION.to_string(), false));
             version_card = version_card.child(settings_kv_row(
@@ -250,7 +250,7 @@ fn settings_section_title(colors: &Palette, title: &'static str) -> impl IntoEle
         .child(title)
 }
 
-fn settings_card(_colors: &Palette) -> GroupBox {
+fn settings_card() -> GroupBox {
     // 卡片统一改用组件库的 GroupBox（填充样式），配色随主题。
     GroupBox::new().fill()
 }
@@ -355,7 +355,7 @@ fn settings_admin_section(
     let elevated_highlight = is_elevated;
     let need_restart = launch_as_administrator && !is_elevated;
 
-    let mut card = settings_card(colors);
+    let mut card = settings_card();
     card = card
         .child(
             div()
@@ -502,12 +502,12 @@ fn settings_admin_option(
             let _ = cx.update_entity(&model, |st, c| {
                 match st.set_launch_as_administrator(enabled) {
                     Ok(()) => {
-                        if enabled && !ClxState::is_elevated_now() {
+                        if enabled && !st.is_elevated {
                             st.push_toast(
                                 "已开启：请点击下方按钮以管理员重启，或下次启动时自动提升。"
                                     .into(),
                             );
-                        } else if !enabled && ClxState::is_elevated_now() {
+                        } else if !enabled && st.is_elevated {
                             st.push_toast(
                                 "已关闭：请退出后按普通方式重新打开应用。".into(),
                             );

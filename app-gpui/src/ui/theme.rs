@@ -120,95 +120,23 @@ pub struct Palette {
 
 impl Palette {
     pub fn from(cx: &App) -> Self {
+        let theme = cx.theme();
         Self {
-            bg_app: bg_app(cx),
-            bg_elevated: bg_elevated(cx),
-            bg_surface: bg_surface(cx),
-            bg_selected: bg_selected(cx),
-            bg_placeholder: bg_placeholder(cx),
-            separator: separator(cx),
-            text_primary: text_primary(cx),
-            text_secondary: text_secondary(cx),
-            text_tertiary: text_tertiary(cx),
-            accent: accent(cx),
-            accent_fg: accent_fg(cx),
-            badge: badge(cx),
-            ctrl_btn_bg: ctrl_btn_bg(cx),
-            overlay_scrim: overlay_scrim(cx),
+            bg_app: theme.background,
+            bg_elevated: theme.secondary,
+            bg_surface: theme.muted,
+            bg_selected: theme.list_active,
+            bg_placeholder: theme.muted,
+            separator: theme.border,
+            text_primary: theme.foreground,
+            text_secondary: theme.muted_foreground,
+            text_tertiary: c(TEXT_TERTIARY),
+            // 取 `primary` 而非 `accent`：gpui-component 里 `accent` 表示选中高亮底色。
+            accent: theme.primary,
+            accent_fg: theme.primary_foreground,
+            badge: theme.danger,
+            ctrl_btn_bg: theme.button,
+            overlay_scrim: theme.overlay,
         }
     }
-}
-
-/// 应用主背景。
-pub fn bg_app(cx: &App) -> Hsla {
-    cx.theme().background
-}
-
-/// 抬升面板：侧栏、播放器、歌词区。
-pub fn bg_elevated(cx: &App) -> Hsla {
-    cx.theme().secondary
-}
-
-/// 控件/搜索框/未激活按钮底。
-pub fn bg_surface(cx: &App) -> Hsla {
-    cx.theme().muted
-}
-
-/// 列表选中、卡片高亮。
-pub fn bg_selected(cx: &App) -> Hsla {
-    cx.theme().list_active
-}
-
-/// 封面占位。
-pub fn bg_placeholder(cx: &App) -> Hsla {
-    cx.theme().muted
-}
-
-
-/// 分隔线。
-pub fn separator(cx: &App) -> Hsla {
-    cx.theme().border
-}
-
-/// 主文字。
-pub fn text_primary(cx: &App) -> Hsla {
-    cx.theme().foreground
-}
-
-/// 次要文字（艺术家、时间等）。
-pub fn text_secondary(cx: &App) -> Hsla {
-    cx.theme().muted_foreground
-}
-
-/// 占位、辅助说明。
-pub fn text_tertiary(_cx: &App) -> Hsla {
-    c(TEXT_TERTIARY)
-}
-
-/// 强调色（当前曲目、选中态、播放主按钮底）。
-///
-/// 取 `primary` 而非 `accent`：gpui-component 里 `accent` 表示「选中高亮底色」，
-/// 品牌色对应的语义是 `primary`（已在 [`install`] 中注入为粉红）。
-pub fn accent(cx: &App) -> Hsla {
-    cx.theme().primary
-}
-
-/// 强调色上的文字。
-pub fn accent_fg(cx: &App) -> Hsla {
-    cx.theme().primary_foreground
-}
-
-/// 更新提示角标。
-pub fn badge(cx: &App) -> Hsla {
-    cx.theme().danger
-}
-
-/// 播放控制圆形按钮底。
-pub fn ctrl_btn_bg(cx: &App) -> Hsla {
-    cx.theme().button
-}
-
-/// 模态遮罩。
-pub fn overlay_scrim(cx: &App) -> Hsla {
-    cx.theme().overlay
 }

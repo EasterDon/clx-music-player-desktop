@@ -101,10 +101,6 @@ pub fn lyric_index_at_time_from(
     Some(i)
 }
 
-pub fn lyric_index_at_time(lines: &[LyricLine], time: f64) -> Option<usize> {
-    lyric_index_at_time_from(lines, time, 0)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -120,7 +116,7 @@ mod tests {
     #[test]
     fn lyric_index_at_time_picks_active_line() {
         let lines = parse_lrc_text("[00:00.00]a\n[00:05.00]b\n[00:10.00]c");
-        assert_eq!(lyric_index_at_time(&lines, 5.5), Some(1));
+        assert_eq!(lyric_index_at_time_from(&lines, 5.5, 0), Some(1));
     }
 
     #[test]
