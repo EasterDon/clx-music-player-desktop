@@ -41,6 +41,8 @@ pub struct MusicItem {
     pub id: i64,
     pub author: String,
     pub name: String,
+    pub mp3_url: String,
+    pub cover_url: String,
 }
 
 #[derive(Debug, Clone, Deserialize)]
@@ -62,38 +64,39 @@ fn fetch_json<T: DeserializeOwned>(url: &str) -> Result<T, String> {
         .read_to_string()
         .map_err(|e| format!("读取响应失败: {e}"))?;
     if status.is_client_error() || status.is_server_error() {
-        let slice: String = text.chars().take(160).collect();
-        return Err(format!("HTTP {}: {slice}", status.as_u16()));
+        let detail = serde_json::from_str::<serde_json::Value>(&text)
+            .ok()
+            .and_then(|v| {
+                v.get("error")
+                    .and_then(|e| e.as_str())
+                    .map(str::to_string)
+            })
+            .unwrap_or_else(|| text.chars().take(160).collect());
+        return Err(format!("HTTP {}: {detail}", status.as_u16()));
     }
     serde_json::from_str(&text).map_err(|e| format!("JSON 解析失败: {e}"))
 }
 
 pub fn get_music_list(base: &str) -> Result<Vec<MusicItem>, String> {
-    let url = format!("{base}/v3/music");
+    let url = format!("{base}/clx/music");
     let env: ApiEnvelope<Vec<MusicItem>> = fetch_json(&url)?;
     Ok(env.data)
 }
 
-/// 与 `app-tauri/src/config/index.ts` 中 `music_resource_url` + `music.jpg` 一致。
-pub fn music_cover_jpeg_url(base: &str, music_id: i64) -> String {
-    let b = base.trim_end_matches('/');
-    format!("{b}/music/{music_id}/music.jpg")
-}
-
 pub fn get_music_lyrics(base: &str, music_id: i64) -> Result<String, String> {
-    let url = format!("{base}/v3/music/{music_id}/lyrics");
+    let url = format!("{base}/clx/music/{music_id}/lyrics");
     let env: ApiEnvelope<String> = fetch_json(&url)?;
     Ok(env.data)
 }
 
 pub fn get_app_info(base: &str) -> Result<AppInfo, String> {
-    let url = format!("{base}/v3/app");
+    let url = format!("{base}/clx/app");
     let env: ApiEnvelope<AppInfo> = fetch_json(&url)?;
     Ok(env.data)
 }
 
 pub fn get_music_notation(base: &str, music_id: i64) -> Result<Vec<serde_json::Value>, String> {
-    let url = format!("{base}/v3/music/{music_id}/notation");
+    let url = format!("{base}/clx/music/{music_id}/notation");
     let env: ApiEnvelope<Vec<serde_json::Value>> = fetch_json(&url)?;
     Ok(env.data)
 }

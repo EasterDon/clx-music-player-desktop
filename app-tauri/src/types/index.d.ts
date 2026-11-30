@@ -2,6 +2,8 @@ type MusicListItem = {
   id: number;
   author: string;
   name: string;
+  mp3_url: string;
+  cover_url: string;
 };
 
 type MusicList = Array<MusicListItem>;
@@ -10,7 +12,7 @@ type MusicChars = Array<string | number>;
 
 type Lyrics = Array<{ time: number; content: string }>;
 
-/** 与后端 /v3/app 返回的 data 字段一致 */
+/** 与后端 /clx/app 返回的 data 字段一致 */
 type App_Info = {
   id: number;
   announcement: string;
@@ -21,4 +23,8 @@ type App_Info = {
 
 type Api_Envelope<T> = {
   data: T;
+};
+
+type Api_Error = {
+  error: string;
 };

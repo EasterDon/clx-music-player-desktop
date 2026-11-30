@@ -4,7 +4,7 @@ use std::sync::mpsc::{self, Sender};
 
 struct CoverJob {
     id: i64,
-    base: String,
+    cover_url: String,
 }
 
 /// 单线程封面下载队列，避免滚动时短时间拉起大量 `thread::spawn`。
@@ -15,8 +15,7 @@ impl CoverQueue {
         let (tx, rx) = mpsc::channel::<CoverJob>();
         std::thread::spawn(move || {
             while let Ok(job) = rx.recv() {
-                let url = api::music_cover_jpeg_url(&job.base, job.id);
-                let bytes = api::fetch_bytes(&url).ok().and_then(|b| {
+                let bytes = api::fetch_bytes(&job.cover_url).ok().and_then(|b| {
                     (b.len() >= 3 && b[0] == 0xFF && b[1] == 0xD8).then_some(b)
                 });
                 let res = bytes.ok_or(());
@@ -34,7 +33,7 @@ impl CoverQueue {
         Self(tx)
     }
 
-    pub fn enqueue(&self, id: i64, base: String) {
-        let _ = self.0.send(CoverJob { id, base });
+    pub fn enqueue(&self, id: i64, cover_url: String) {
+        let _ = self.0.send(CoverJob { id, cover_url });
     }
 }

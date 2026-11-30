@@ -15,11 +15,7 @@ import MusicList from "@/components/MusicList/index.vue";
 import LyricsPage from "@/components/Lyrics/index.vue";
 import SettingsDrawer from "@/components/SettingsDrawer/index.vue";
 import PlayerControls from "@/components/player_controls/index.vue";
-import {
-  app_version,
-  desktop_breakpoint,
-  music_resource_url,
-} from "@/config";
+import { app_version, desktop_breakpoint } from "@/config";
 import { use_music_store } from "@/store/player";
 import { use_config_store, is_script_play_mode } from "@/store/config";
 import { get_fkey_hint, type FkeyHint } from "@/tauri";
@@ -101,10 +97,8 @@ use_app_bootstrap(init_music_list, init_app_info);
 const settings_modal = ref(false);
 const open_settings_modal = () => (settings_modal.value = true);
 
-const cover_src = computed(() =>
-  music_store.current_music
-    ? `${music_resource_url}/${music_store.current_music.id}/music.jpg`
-    : "",
+const cover_src = computed(
+  () => music_store.current_music?.cover_url ?? "",
 );
 </script>
 

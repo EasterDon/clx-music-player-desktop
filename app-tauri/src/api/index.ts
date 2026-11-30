@@ -13,8 +13,17 @@ const fetch_json = async <T>(url: string): Promise<T> => {
   const response = await fetch(url);
   const text = await response.text();
   if (!response.ok) {
+    let detail = text.slice(0, 160);
+    try {
+      const parsed = JSON.parse(text) as Api_Error;
+      if (parsed?.error) {
+        detail = parsed.error;
+      }
+    } catch {
+      /* 保留原文片段 */
+    }
     throw new Error(
-      `请求失败 ${response.status} ${response.statusText}：${text.slice(0, 160)}`,
+      `请求失败 ${response.status} ${response.statusText}：${detail}`,
     );
   }
   try {

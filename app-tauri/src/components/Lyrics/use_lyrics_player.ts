@@ -1,6 +1,5 @@
 import { computed, nextTick, onMounted, reactive, ref, useTemplateRef } from "vue";
 import { use_music_store } from "@/store/player";
-import { music_resource_url } from "@/config";
 import { find_lyric_index, parse_lyrics_string } from "@/util/lyrics";
 import { use_lyrics_scroll } from "./use_lyrics_scroll";
 
@@ -41,10 +40,8 @@ export const use_lyrics_player = (
     prepare_lyrics_display,
   } = use_lyrics_scroll(scroll_ref, music_lyrics_ref);
 
-  const current_music_mp3_url = computed(() =>
-    music_store.current_music
-      ? `${music_resource_url}/${music_store.current_music.id}/music.mp3`
-      : "",
+  const current_music_mp3_url = computed(
+    () => music_store.current_music?.mp3_url ?? "",
   );
 
   const show_placeholder = computed(() => !music_store.current_music);

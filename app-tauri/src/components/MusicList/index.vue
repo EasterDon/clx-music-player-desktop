@@ -1,15 +1,12 @@
 <script setup lang="ts">
 import { reactive } from 'vue';
-import { music_resource_url } from '@/config';
 import { use_music_store } from '@/store/player';
 
 const { music_list } = defineProps<{ music_list: MusicList }>();
 
 const music_store = use_music_store();
 
-const cover_src = (song: MusicListItem) => {
-  return `${music_resource_url}/${song.id}/music.jpg`;
-};
+const cover_src = (song: MusicListItem) => song.cover_url;
 
 const emit = defineEmits(['set_current_music']);
 const set_current_music = (item: MusicListItem) => {

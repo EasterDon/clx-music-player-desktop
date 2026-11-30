@@ -1,17 +1,17 @@
 openapi: 3.1.0
 info:
   title: 一梦音乐播放器 API
-  version: 3.0.0
+  version: 2.0.0
   description: |
-    v3 接口与 Node 服务端 `clx-music-player-server` 一致。
-    成功响应统一为 `{ data, message }`；错误为 `{ message, data: null }`。
+    `/clx` 接口与服务端（Fastify / Axum）一致。
+    成功响应为 `{ data, message }`；错误为 `{ error }`。
 
 servers:
   - url: https://example.com
     description: 由客户端构建时注入的 CLX_BASE_URL
 
 paths:
-  /v3/music:
+  /clx/music:
     get:
       summary: 歌曲列表
       operationId: getMusicList
@@ -23,7 +23,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/MusicListEnvelope"
 
-  /v3/music/{music_id}/notation:
+  /clx/music/{music_id}/notation:
     get:
       summary: 字母谱（演奏用）
       operationId: getMusicNotation
@@ -37,7 +37,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/NotationEnvelope"
 
-  /v3/music/{music_id}/lyrics:
+  /clx/music/{music_id}/lyrics:
     get:
       summary: 歌词（LRC 纯文本）
       operationId: getMusicLyrics
@@ -51,7 +51,7 @@ paths:
               schema:
                 $ref: "#/components/schemas/LyricsEnvelope"
 
-  /v3/app:
+  /clx/app:
     get:
       summary: 软件版本信息
       operationId: getAppInfo
@@ -63,7 +63,23 @@ paths:
               schema:
                 $ref: "#/components/schemas/AppInfoEnvelope"
 
-  /music/{music_id}/music.mp3:
+  /clx/health:
+    get:
+      summary: 探活
+      operationId: getHealth
+      responses:
+        "200":
+          description: 正常
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: ok
+
+  /clx/media/{music_id}/music.mp3:
     get:
       summary: MP3 音频（支持 Range）
       operationId: getMusicMp3
@@ -78,7 +94,7 @@ paths:
                 type: string
                 format: binary
 
-  /music/{music_id}/music.jpg:
+  /clx/media/{music_id}/music.jpg:
     get:
       summary: 封面 JPEG
       operationId: getMusicCover
@@ -102,6 +118,7 @@ components:
       schema:
         type: integer
         format: int64
+        minimum: 0
 
   schemas:
     ApiEnvelope:
@@ -114,16 +131,14 @@ components:
 
     ApiError:
       type: object
-      required: [message, data]
+      required: [error]
       properties:
-        message:
+        error:
           type: string
-        data:
-          type: "null"
 
     MusicItem:
       type: object
-      required: [id, author, name]
+      required: [id, author, name, mp3_url, cover_url]
       properties:
         id:
           type: integer
@@ -132,6 +147,12 @@ components:
           type: string
         name:
           type: string
+        mp3_url:
+          type: string
+          format: uri
+        cover_url:
+          type: string
+          format: uri
 
     MusicListEnvelope:
       allOf:

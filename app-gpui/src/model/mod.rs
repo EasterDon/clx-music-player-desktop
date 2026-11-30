@@ -251,7 +251,6 @@ impl ClxState {
     }
 
     pub fn enqueue_music_cover_fetches(&mut self, ids: Vec<i64>) {
-        let base = self.base_url.clone();
         for id in ids {
             if self.music_covers.contains_key(&id) {
                 continue;
@@ -259,10 +258,18 @@ impl ClxState {
             if self.music_cover_failed.contains(&id) {
                 continue;
             }
+            let Some(cover_url) = self
+                .music_list
+                .iter()
+                .find(|m| m.id == id)
+                .map(|m| m.cover_url.clone())
+            else {
+                continue;
+            };
             if !self.music_cover_inflight.insert(id) {
                 continue;
             }
-            self.cover_queue.enqueue(id, base.clone());
+            self.cover_queue.enqueue(id, cover_url);
         }
     }
 

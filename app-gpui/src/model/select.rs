@@ -29,6 +29,7 @@ impl ClxState {
         let load_gen = self.load_generation.fetch_add(1, Ordering::SeqCst) + 1;
         let base = self.base_url.clone();
         let id = item.id;
+        let mp3_url = item.mp3_url.clone();
         let tx = self.ui_tx.clone();
         let gen_check = self.load_generation.clone();
         thread::spawn(move || {
@@ -52,7 +53,6 @@ impl ClxState {
                 );
             });
 
-            let mp3_url = format!("{}/music/{id}/music.mp3", base.trim_end_matches('/'));
             const PREFIX_BYTES: usize = 512 * 1024;
 
             let still_current = || gen_check.load(Ordering::SeqCst) == load_gen;
