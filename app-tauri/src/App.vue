@@ -31,7 +31,12 @@ import {
 const music_store = use_music_store();
 const config_store = use_config_store();
 
-const { music_list_display, on_music_filter } = use_filtered_music_list();
+const {
+  music_list_display,
+  on_music_filter,
+  on_list_scroll,
+  reload_from_start,
+} = use_filtered_music_list();
 
 const {
   current_time,
@@ -49,7 +54,7 @@ const {
 } = use_lyrics_player_bridge();
 
 const { spinning, set_current_music, init_music_list, init_app_info } =
-  use_music_selection(audio_pause, set_lyrics);
+  use_music_selection(audio_pause, set_lyrics, reload_from_start);
 
 const breakpoints = useBreakpoints({
   mobile: desktop_breakpoint,
@@ -132,13 +137,14 @@ const cover_src = computed(
           </Badge>
           <Input
             class="music-filter"
-            @change="on_music_filter"
+            allow-clear
+            @update:value="on_music_filter"
             :placeholder="music_filter_placeholder"
             style="text-align: center"
           ></Input>
         </div>
 
-        <div class="music-list-container">
+        <div class="music-list-container" @scroll.passive="on_list_scroll">
           <music-list
             :music_list="music_list_display"
             @set_current_music="set_current_music"

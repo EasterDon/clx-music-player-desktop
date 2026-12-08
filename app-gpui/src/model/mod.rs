@@ -41,7 +41,18 @@ pub enum PlayMode {
 }
 
 pub enum MainTask {
-    MusicList(Result<Vec<MusicItem>, String>),
+    /// 首屏或换搜索词：替换列表
+    MusicListReplace {
+        filter_gen: u64,
+        query: String,
+        result: Result<api::MusicListPage, String>,
+    },
+    /// 触底加载：追加一页
+    MusicListAppend {
+        page: u32,
+        query: String,
+        result: Result<api::MusicListPage, String>,
+    },
     AppInfo(Result<AppInfo, String>),
     Lyrics {
         music_id: i64,
@@ -90,10 +101,17 @@ pub struct ClxState {
     cover_queue: CoverQueue,
 
     pub music_list: Vec<MusicItem>,
-    /// 按曲名筛选后的展示列表；`Arc` 让渲染侧廉价共享，避免每帧深拷贝。
+    /// 展示列表（与已加载 `music_list` 一致）；`Arc` 让渲染侧廉价共享。
     pub filtered_display: Arc<Vec<MusicItem>>,
     pub app_info: AppInfo,
+    /// 已提交到服务端的搜索词
     pub filter: String,
+    pub list_page: u32,
+    pub list_total: u64,
+    pub list_loading: bool,
+    pub list_loading_more: bool,
+    /// 搜索防抖代数；过期的 Replace 响应丢弃
+    filter_gen: u64,
     pub current: Option<MusicItem>,
     /// 当前曲在 `music_list` 中的下标。
     pub current_index: Option<usize>,
@@ -130,8 +148,9 @@ impl ClxState {
         let cover_queue = CoverQueue::new(ui_tx.clone());
         // 服务端地址只从项目根目录 .env 读取，源码中不写死线上地址。
         let base_url = app_config::resolve_base_url();
+        let has_base_url = !base_url.trim().is_empty();
         let tx = ui_tx.clone();
-        if base_url.trim().is_empty() {
+        if !has_base_url {
             send_task(
                 &tx,
                 MainTask::Toast(
@@ -141,7 +160,14 @@ impl ClxState {
         } else {
             let b = base_url.clone();
             thread::spawn(move || {
-                send_task(&tx, MainTask::MusicList(api::get_music_list(&b)));
+                send_task(
+                    &tx,
+                    MainTask::MusicListReplace {
+                        filter_gen: 0,
+                        query: String::new(),
+                        result: api::get_music_list(&b, 1, api::MUSIC_PAGE_SIZE, ""),
+                    },
+                );
                 send_task(&tx, MainTask::AppInfo(api::get_app_info(&b)));
             });
         }
@@ -173,6 +199,11 @@ impl ClxState {
                 app_version_description: String::new(),
             },
             filter: String::new(),
+            list_page: 0,
+            list_total: 0,
+            list_loading: has_base_url,
+            list_loading_more: false,
+            filter_gen: 0,
             current: None,
             current_index: None,
             lyrics: Arc::new(Vec::new()),
@@ -199,23 +230,70 @@ impl ClxState {
     }
 
     pub fn rebuild_filtered_display(&mut self) {
-        let q = self.filter.trim().to_lowercase();
-        if q.is_empty() {
-            self.filtered_display = Arc::new(self.music_list.clone());
-            return;
-        }
-        self.filtered_display = Arc::new(
-            self.music_list
-                .iter()
-                .filter(|m| m.name.to_lowercase().contains(&q))
-                .cloned()
-                .collect(),
-        );
+        self.filtered_display = Arc::new(self.music_list.clone());
     }
 
+    pub fn has_more_music(&self) -> bool {
+        (self.music_list.len() as u64) < self.list_total
+    }
+
+    /// 输入框变更：防抖后按 `q` 从第 1 页重新拉取
     pub fn set_filter(&mut self, filter: String) {
-        self.filter = filter;
-        self.rebuild_filtered_display();
+        self.filter_gen = self.filter_gen.wrapping_add(1);
+        let filter_gen = self.filter_gen;
+        let query = filter.trim().to_string();
+        self.filter = query.clone();
+        self.list_loading = true;
+        self.list_loading_more = false;
+
+        if self.base_url.trim().is_empty() {
+            self.list_loading = false;
+            return;
+        }
+
+        let base = self.base_url.clone();
+        let tx = self.ui_tx.clone();
+        thread::spawn(move || {
+            thread::sleep(Duration::from_millis(300));
+            let result = api::get_music_list(&base, 1, api::MUSIC_PAGE_SIZE, &query);
+            send_task(
+                &tx,
+                MainTask::MusicListReplace {
+                    filter_gen,
+                    query,
+                    result,
+                },
+            );
+        });
+    }
+
+    /// 触底追加下一页（同搜索词）
+    pub fn load_more_music(&mut self) {
+        if self.list_loading || self.list_loading_more || !self.has_more_music() {
+            return;
+        }
+        if self.base_url.trim().is_empty() {
+            return;
+        }
+        let next_page = self.list_page.saturating_add(1);
+        if next_page <= 1 {
+            return;
+        }
+        self.list_loading_more = true;
+        let query = self.filter.trim().to_string();
+        let base = self.base_url.clone();
+        let tx = self.ui_tx.clone();
+        thread::spawn(move || {
+            let result = api::get_music_list(&base, next_page, api::MUSIC_PAGE_SIZE, &query);
+            send_task(
+                &tx,
+                MainTask::MusicListAppend {
+                    page: next_page,
+                    query,
+                    result,
+                },
+            );
+        });
     }
 
     pub(crate) fn push_toast(&mut self, msg: String) {

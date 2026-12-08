@@ -33,8 +33,20 @@ const fetch_json = async <T>(url: string): Promise<T> => {
   }
 };
 
-export const get_music_list = async (): Promise<MusicList> => {
-  const res = await fetch_json<Api_Envelope<MusicList>>(music_url);
+export const get_music_list = async (
+  query: MusicListQuery = {},
+): Promise<MusicListPage> => {
+  const params = new URLSearchParams();
+  if (query.page !== undefined) params.set("page", String(query.page));
+  if (query.page_size !== undefined) {
+    params.set("page_size", String(query.page_size));
+  }
+  if (query.q !== undefined && query.q.trim() !== "") {
+    params.set("q", query.q.trim());
+  }
+  const qs = params.toString();
+  const url = qs ? `${music_url}?${qs}` : music_url;
+  const res = await fetch_json<Api_Envelope<MusicListPage>>(url);
   return res.data;
 };
 

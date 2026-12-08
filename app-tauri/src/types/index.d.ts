@@ -8,6 +8,20 @@ type MusicListItem = {
 
 type MusicList = Array<MusicListItem>;
 
+/** 与后端 GET /clx/music 分页 data 一致 */
+type MusicListPage = {
+  items: MusicListItem[];
+  page: number;
+  page_size: number;
+  total: number;
+};
+
+type MusicListQuery = {
+  page?: number;
+  page_size?: number;
+  q?: string;
+};
+
 type MusicChars = Array<string | number>;
 
 type Lyrics = Array<{ time: number; content: string }>;

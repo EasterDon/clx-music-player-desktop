@@ -6,7 +6,7 @@ use crate::ui::motion::{
 };
 use crate::ui::music_filter::MusicFilterInput;
 use crate::ui::player_bar::PlayerBarView;
-use crate::ui::root::covers::cover_ids_for_visible;
+use crate::ui::root::covers::{cover_ids_for_visible, estimate_list_content_height};
 use crate::ui::root::mobile::{
     mobile_fullscreen_pane, mobile_list_back_overlay, mobile_lyrics_toggle_overlay,
     mobile_page_stack,
@@ -372,6 +372,20 @@ impl Render for RootView {
                         vh.max(1.0),
                     );
                     st.enqueue_music_cover_fetches(ids);
+                    // 触底附近自动拼接下一页
+                    let n = st.filtered_display.len();
+                    if n > 0 {
+                        let scroll_top = (-sy).max(0.0);
+                        let content_h = estimate_list_content_height(
+                            n,
+                            is_desktop_w,
+                            grid_w,
+                        );
+                        let remaining = content_h - scroll_top - vh.max(1.0);
+                        if remaining <= 240.0 {
+                            st.load_more_music();
+                        }
+                    }
                     c.notify();
                 });
             }

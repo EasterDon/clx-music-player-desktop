@@ -1,8 +1,10 @@
-import { reactive, ref } from "vue";
+import { reactive, ref, computed } from "vue";
 import { defineStore } from "pinia";
 import { message } from "ant-design-vue";
 import { cancel_delay, delay } from "@/util";
 import { click } from "@/tauri";
+
+const DEFAULT_PAGE_SIZE = 40;
 
 export const use_music_store = defineStore("songs", () => {
   /** 当前选中歌曲信息 */
@@ -10,12 +12,24 @@ export const use_music_store = defineStore("songs", () => {
   /** 当前曲在 `music_list` 中的下标；未选中为 -1 */
   const current_index = ref(-1);
 
-  /** 歌曲列表 */
+  /** 已拼接的歌曲列表（无限滚动） */
   const music_list = reactive<MusicList>([]);
 
-  /** 全量替换列表，并尽量保持当前选中下标有效 */
-  const set_music_list = (list: MusicListItem[]) => {
-    music_list.splice(0, music_list.length, ...list);
+  /** 服务端搜索关键词（已提交） */
+  const query = ref("");
+  const page = ref(0);
+  const page_size = ref(DEFAULT_PAGE_SIZE);
+  const total = ref(0);
+  const loading = ref(false);
+  const loading_more = ref(false);
+  /** 进行中请求代数，丢弃过期响应 */
+  let list_generation = 0;
+
+  const has_more = computed(
+    () => music_list.length < total.value && total.value > 0,
+  );
+
+  const sync_current_index = () => {
     if (!current_music.value) {
       current_index.value = -1;
       return;
@@ -23,6 +37,48 @@ export const use_music_store = defineStore("songs", () => {
     current_index.value = music_list.findIndex(
       (music) => music.id === current_music.value!.id,
     );
+  };
+
+  /** 全量替换列表（首屏 / 换搜索词） */
+  const replace_music_list = (page_data: MusicListPage) => {
+    music_list.splice(0, music_list.length, ...page_data.items);
+    page.value = page_data.page;
+    page_size.value = page_data.page_size;
+    total.value = page_data.total;
+    sync_current_index();
+  };
+
+  /** 追加下一页（触底） */
+  const append_music_list = (page_data: MusicListPage) => {
+    const seen = new Set(music_list.map((m) => m.id));
+    for (const item of page_data.items) {
+      if (!seen.has(item.id)) {
+        music_list.push(item);
+        seen.add(item.id);
+      }
+    }
+    page.value = page_data.page;
+    page_size.value = page_data.page_size;
+    total.value = page_data.total;
+    sync_current_index();
+  };
+
+  const begin_list_request = (mode: "replace" | "append") => {
+    const gen = ++list_generation;
+    if (mode === "replace") {
+      loading.value = true;
+      loading_more.value = false;
+    } else {
+      loading_more.value = true;
+    }
+    return gen;
+  };
+
+  const finish_list_request = (gen: number, mode: "replace" | "append") => {
+    if (gen !== list_generation) return false;
+    if (mode === "replace") loading.value = false;
+    else loading_more.value = false;
+    return true;
   };
 
   const select_music = (music: MusicListItem) => {
@@ -81,12 +137,22 @@ export const use_music_store = defineStore("songs", () => {
     current_music,
     current_index,
     music_list,
-    continue_play,
-    set_music_list,
+    query,
+    page,
+    page_size,
+    total,
+    loading,
+    loading_more,
+    has_more,
+    replace_music_list,
+    append_music_list,
+    begin_list_request,
+    finish_list_request,
     select_music,
     adjacent_music,
     is_playing,
     set_is_playing,
+    continue_play,
     play,
     stop,
   };

@@ -1,15 +1,17 @@
 import { computed, reactive } from "vue";
 import { message } from "ant-design-vue";
-import { get_app_info, get_music_lyrics, get_music_list } from "@/api";
+import { get_app_info, get_music_lyrics } from "@/api";
 import { use_config_store } from "@/store/config";
 import { use_music_store } from "@/store/player";
 
 /**
- * 选曲与曲库/软件信息加载：拉歌词、更新 loading 标记；不自动播放。
+ * 选曲与软件信息加载：拉歌词、更新 loading 标记；不自动播放。
+ * 曲库列表由 `use_filtered_music_list` 负责分页拉取。
  */
 export const use_music_selection = (
   audio_pause: () => void,
   set_lyrics: (lyrics_string: string) => void,
+  reload_music_list: (q?: string) => Promise<void>,
 ) => {
   const music_store = use_music_store();
   const config_store = use_config_store();
@@ -59,8 +61,7 @@ export const use_music_selection = (
   };
 
   const init_music_list = async () => {
-    const response = await get_music_list();
-    music_store.set_music_list(response);
+    await reload_music_list("");
   };
 
   const init_app_info = async () => {

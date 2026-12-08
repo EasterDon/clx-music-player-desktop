@@ -46,6 +46,17 @@ pub struct MusicItem {
 }
 
 #[derive(Debug, Clone, Deserialize)]
+pub struct MusicListPage {
+    pub items: Vec<MusicItem>,
+    pub page: u32,
+    #[serde(default)]
+    pub page_size: u32,
+    pub total: u64,
+}
+
+pub const MUSIC_PAGE_SIZE: u32 = 40;
+
+#[derive(Debug, Clone, Deserialize)]
 pub struct AppInfo {
     /// 后端返回字段，客户端未使用。
     #[serde(default, rename = "id")]
@@ -77,10 +88,38 @@ fn fetch_json<T: DeserializeOwned>(url: &str) -> Result<T, String> {
     serde_json::from_str(&text).map_err(|e| format!("JSON 解析失败: {e}"))
 }
 
-pub fn get_music_list(base: &str) -> Result<Vec<MusicItem>, String> {
-    let url = format!("{base}/clx/music");
-    let env: ApiEnvelope<Vec<MusicItem>> = fetch_json(&url)?;
+pub fn get_music_list(
+    base: &str,
+    page: u32,
+    page_size: u32,
+    q: &str,
+) -> Result<MusicListPage, String> {
+    let mut url = format!("{base}/clx/music?page={page}&page_size={page_size}");
+    let q = q.trim();
+    if !q.is_empty() {
+        url.push_str("&q=");
+        url.push_str(&urlencoding_encode(q));
+    }
+    let env: ApiEnvelope<MusicListPage> = fetch_json(&url)?;
     Ok(env.data)
+}
+
+/// 轻量 query 编码（曲名搜索够用；避免再拉 urlencoding 依赖）
+fn urlencoding_encode(s: &str) -> String {
+    let mut out = String::with_capacity(s.len());
+    for b in s.bytes() {
+        match b {
+            b'A'..=b'Z' | b'a'..=b'z' | b'0'..=b'9' | b'-' | b'_' | b'.' | b'~' => {
+                out.push(b as char);
+            }
+            b' ' => out.push('+'),
+            _ => {
+                use std::fmt::Write as _;
+                let _ = write!(out, "%{b:02X}");
+            }
+        }
+    }
+    out
 }
 
 pub fn get_music_lyrics(base: &str, music_id: i64) -> Result<String, String> {
