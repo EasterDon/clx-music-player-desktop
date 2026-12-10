@@ -117,10 +117,7 @@ const on_cover_load = (id: number) => {
   }
 }
 
-.music-item--cover-pending {
-  opacity: 0;
-}
-
+/* 与 GPUI 一致：卡片立刻可见，仅封面图待加载；避免追加列表后整卡空白 */
 .music-item--cover-pending .music-item__cover img {
   opacity: 0;
 }
@@ -184,14 +181,6 @@ const on_cover_load = (id: number) => {
     aspect-ratio: 1 / 1;
     border-radius: 50%;
     overflow: hidden;
-  }
-
-  .music-item--cover-pending {
-    opacity: 1;
-  }
-
-  .music-item--cover-pending .music-item__cover img {
-    opacity: 0;
   }
 
   .music-item__meta {

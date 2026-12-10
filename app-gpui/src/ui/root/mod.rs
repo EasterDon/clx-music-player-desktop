@@ -6,7 +6,7 @@ use crate::ui::motion::{
 };
 use crate::ui::music_filter::MusicFilterInput;
 use crate::ui::player_bar::PlayerBarView;
-use crate::ui::root::covers::{cover_ids_for_visible, estimate_list_content_height};
+use crate::ui::root::covers::cover_ids_for_visible;
 use crate::ui::root::mobile::{
     mobile_fullscreen_pane, mobile_list_back_overlay, mobile_lyrics_toggle_overlay,
     mobile_page_stack,
@@ -31,6 +31,32 @@ mod overlays;
 
 /// 与 `app-tauri/src/config/index.ts` 中 `desktop_breakpoint` 一致。
 const DESKTOP_MIN_WIDTH_PX: f32 = 1020.0;
+/// 至少提前这么多像素预取下一页。
+const MUSIC_LIST_LOAD_AHEAD_MIN_PX: f32 = 800.0;
+/// 再按视口高度放大（距底不足 1.5 屏就请求）。
+const MUSIC_LIST_LOAD_AHEAD_VIEWPORTS: f32 = 1.5;
+
+/// 距底部不足阈值（或内容尚未撑满视口）时预取下一页。
+/// 返回是否新发起了请求。
+fn maybe_load_more_music_list(scroll: &ScrollHandle, st: &mut ClxState) -> bool {
+    if !st.has_more_music() || st.list_loading || st.list_loading_more {
+        return false;
+    }
+    let offset_y = scroll.offset().y.to_f64() as f32;
+    let max_y = scroll.max_offset().y.to_f64() as f32;
+    let viewport_h = scroll.bounds().size.height.to_f64() as f32;
+    // GPUI 纵向 offset/max_offset 一般为 ≤0；取绝对值得到已滚距离与最大可滚距离
+    let scrolled = (-offset_y).max(0.0);
+    let max_scroll = (-max_y).max(0.0);
+    let remaining = (max_scroll - scrolled).max(0.0);
+    let threshold = MUSIC_LIST_LOAD_AHEAD_MIN_PX
+        .max(viewport_h.max(1.0) * MUSIC_LIST_LOAD_AHEAD_VIEWPORTS);
+    if remaining > threshold {
+        return false;
+    }
+    st.load_more_music();
+    st.list_loading_more
+}
 
 pub struct RootView {
     focus_handle: FocusHandle,
@@ -334,6 +360,7 @@ impl Render for RootView {
                 .size
                 .height
                 .to_f64() as f32;
+            let scroll_fill = self.music_list_scroll.clone();
             let _ = cx.update_entity(&model, |st, c| {
                 let ids = cover_ids_for_visible(
                     st.filtered_display.as_slice(),
@@ -343,7 +370,18 @@ impl Render for RootView {
                     vh.max(1.0),
                 );
                 st.enqueue_music_cover_fetches(ids);
+                let _ = maybe_load_more_music_list(&scroll_fill, st);
                 c.notify();
+            });
+        }
+
+        // 列表追加后可能仍未撑满视口、或滚近底部：每帧检查一次预取
+        {
+            let scroll_fill = self.music_list_scroll.clone();
+            let _ = cx.update_entity(&model, |st, c| {
+                if maybe_load_more_music_list(&scroll_fill, st) {
+                    c.notify();
+                }
             });
         }
 
@@ -372,20 +410,7 @@ impl Render for RootView {
                         vh.max(1.0),
                     );
                     st.enqueue_music_cover_fetches(ids);
-                    // 触底附近自动拼接下一页
-                    let n = st.filtered_display.len();
-                    if n > 0 {
-                        let scroll_top = (-sy).max(0.0);
-                        let content_h = estimate_list_content_height(
-                            n,
-                            is_desktop_w,
-                            grid_w,
-                        );
-                        let remaining = content_h - scroll_top - vh.max(1.0);
-                        if remaining <= 240.0 {
-                            st.load_more_music();
-                        }
-                    }
+                    let _ = maybe_load_more_music_list(&scroll_h, st);
                     c.notify();
                 });
             }
@@ -425,18 +450,34 @@ impl Render for RootView {
                         .when(!is_desktop, |h| h.px(px(10.0)).pt(px(10.0)).pb(px(8.0)))
                         .child({
                             let m3 = m2.clone();
+                            // 对齐 Tauri `Badge :dot`：有更新时在菜单按钮右上角打红点
                             div()
+                                .relative()
                                 .cursor_pointer()
-                                .text_xl()
-                                .child("☰")
-                                .text_color(colors.text_primary)
-                                .when(update_badge, |d| d.text_color(colors.badge))
                                 .id("settings-menu")
                                 .on_click(move |_, _, cx| {
                                     let _ = cx.update_entity(&m3, |st, c| {
                                         st.show_settings = !st.show_settings;
                                         c.notify();
                                     });
+                                })
+                                .child(
+                                    div()
+                                        .text_xl()
+                                        .text_color(colors.text_primary)
+                                        .child("☰"),
+                                )
+                                .when(update_badge, |d| {
+                                    d.child(
+                                        div()
+                                            .absolute()
+                                            .top(px(0.0))
+                                            .right(px(-2.0))
+                                            .w(px(8.0))
+                                            .h(px(8.0))
+                                            .rounded_full()
+                                            .bg(colors.badge),
+                                    )
                                 })
                         })
                         .child(music_filter_entity.clone())

@@ -20,22 +20,6 @@ fn grid_columns_for_width(w: Pixels) -> usize {
     (((w + GRID_GAP) / slot).floor() as i32).max(1) as usize
 }
 
-pub(crate) fn estimate_list_content_height(
-    item_count: usize,
-    grid: bool,
-    grid_content_width: Pixels,
-) -> f32 {
-    if item_count == 0 {
-        return 0.0;
-    }
-    if !grid {
-        return item_count as f32 * LIST_COVER_STRIDE_PX;
-    }
-    let per_row = grid_columns_for_width(grid_content_width).max(1);
-    let rows = (item_count + per_row - 1) / per_row;
-    rows as f32 * GRID_ROW_STRIDE_PX
-}
-
 pub(crate) fn cover_ids_for_visible(
     items: &[MusicItem],
     grid: bool,

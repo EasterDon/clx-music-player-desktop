@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref, watch, nextTick } from "vue";
+import { computed, ref, watch, nextTick, onMounted } from "vue";
 import {
   Drawer,
   Badge,
@@ -35,8 +35,21 @@ const {
   music_list_display,
   on_music_filter,
   on_list_scroll,
+  set_scroll_el,
   reload_from_start,
 } = use_filtered_music_list();
+
+const music_list_container = ref<HTMLElement | null>(null);
+watch(
+  music_list_container,
+  (el) => {
+    set_scroll_el(el);
+  },
+  { immediate: true },
+);
+onMounted(() => {
+  set_scroll_el(music_list_container.value);
+});
 
 const {
   current_time,
@@ -144,7 +157,11 @@ const cover_src = computed(
           ></Input>
         </div>
 
-        <div class="music-list-container" @scroll.passive="on_list_scroll">
+        <div
+          ref="music_list_container"
+          class="music-list-container"
+          @scroll.passive="on_list_scroll"
+        >
           <music-list
             :music_list="music_list_display"
             @set_current_music="set_current_music"

@@ -4,7 +4,10 @@ import { get_music_list } from "@/api";
 import { use_music_store } from "@/store/player";
 
 const SEARCH_DEBOUNCE_MS = 300;
-const SCROLL_LOAD_THRESHOLD_PX = 120;
+/** 至少提前这么多像素开始预取 */
+const LOAD_AHEAD_MIN_PX = 800;
+/** 再按视口高度放大：距底不足 1.5 屏就请求，避免「快到底才动」 */
+const LOAD_AHEAD_VIEWPORTS = 1.5;
 
 /**
  * 曲库：服务端搜索 + 触底拼接。展示列表即 store 中已加载段。
@@ -16,9 +19,18 @@ export const use_filtered_music_list = () => {
   /** 同一页 in-flight 去重 */
   let inflight_key: string | null = null;
   let inflight: Promise<void> | null = null;
+  let scroll_el: HTMLElement | null = null;
 
   const request_key = (page: number, q: string) =>
     `${q}\0${page}\0${music_store.page_size}`;
+
+  const load_ahead_threshold = (el: HTMLElement) =>
+    Math.max(LOAD_AHEAD_MIN_PX, el.clientHeight * LOAD_AHEAD_VIEWPORTS);
+
+  const should_prefetch = (el: HTMLElement) => {
+    const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
+    return remaining <= load_ahead_threshold(el);
+  };
 
   const fetch_page = async (opts: {
     page: number;
@@ -45,6 +57,8 @@ export const use_filtered_music_list = () => {
         } else {
           music_store.append_music_list(page_data);
         }
+        // 追加后内容变长，若仍靠近底部（或尚未撑满）继续预取，不必等下一次滚动
+        queue_prefetch_check();
       } catch (err) {
         if (!music_store.finish_list_request(gen, opts.mode)) return;
         const text =
@@ -82,6 +96,21 @@ export const use_filtered_music_list = () => {
     });
   };
 
+  const queue_prefetch_check = () => {
+    requestAnimationFrame(() => {
+      const el = scroll_el;
+      if (!el) return;
+      if (should_prefetch(el)) {
+        void load_more();
+      }
+    });
+  };
+
+  const set_scroll_el = (el: HTMLElement | null) => {
+    scroll_el = el;
+    if (el) queue_prefetch_check();
+  };
+
   const schedule_search = (raw: string) => {
     filter_draft.value = raw;
     if (debounce_timer) clearTimeout(debounce_timer);
@@ -97,14 +126,15 @@ export const use_filtered_music_list = () => {
   const on_list_scroll = (e: Event) => {
     const el = e.target as HTMLElement | null;
     if (!el) return;
-    const remaining = el.scrollHeight - el.scrollTop - el.clientHeight;
-    if (remaining <= SCROLL_LOAD_THRESHOLD_PX) {
+    scroll_el = el;
+    if (should_prefetch(el)) {
       void load_more();
     }
   };
 
   onBeforeUnmount(() => {
     if (debounce_timer) clearTimeout(debounce_timer);
+    scroll_el = null;
   });
 
   return {
@@ -113,6 +143,7 @@ export const use_filtered_music_list = () => {
     loading_more: music_store.loading_more,
     on_music_filter,
     on_list_scroll,
+    set_scroll_el,
     reload_from_start,
     load_more,
   };
