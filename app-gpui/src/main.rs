@@ -42,7 +42,8 @@ fn main() {
 
             // 用 gpui_kit::open_window：它会用 gpui-base 的 Root 包裹内容，
             // 并挂载组件库登记的窗口层（Dialog / Notification / Sheet 等）。
-            let _ = gpui_kit::open_window(
+            // 0.13+ 返回 Task：须 detach/await，提前 drop 会取消开窗。
+            gpui_kit::open_window(
                 WindowOptions {
                     titlebar: Some(TitlebarOptions {
                         title: Some("一梦音乐播放器".into()),
@@ -60,7 +61,8 @@ fn main() {
                         RootView::new(model, task_rx, hotkey_mgr, hotkey_ids.clone(), window, cx)
                     })
                 },
-            );
+            )
+            .detach_and_log_err(cx);
 
             cx.activate(true);
         });
