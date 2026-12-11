@@ -3,7 +3,6 @@ import vue from "@vitejs/plugin-vue";
 import { vitePluginForArco } from "@arco-plugins/vite-vue";
 import { readWorkspaceVersion } from "../scripts/sync-version.mjs";
 
-// @ts-expect-error process is a nodejs global
 const host = process.env.TAURI_DEV_HOST;
 const app_version = readWorkspaceVersion();
 
