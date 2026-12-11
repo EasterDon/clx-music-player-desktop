@@ -4,11 +4,10 @@ import tseslint from "typescript-eslint";
 import pluginVue from "eslint-plugin-vue";
 import { defineConfig } from "eslint/config";
 import stylistic from "@stylistic/eslint-plugin";
-import eslintPluginPrettier from "eslint-plugin-prettier/recommended";
+import eslintPluginPrettierRecommended from "eslint-plugin-prettier/recommended";
 
 export default defineConfig([
   tseslint.configs.recommended,
-  eslintPluginPrettier.configs.recommended,
   stylistic.configs.customize({
     indent: 2,
     quotes: "single",
@@ -31,4 +30,5 @@ export default defineConfig([
     files: ["**/*.vue"],
     languageOptions: { parserOptions: { parser: tseslint.parser } },
   },
+  eslintPluginPrettierRecommended,
 ]);
