@@ -2,7 +2,7 @@ import { ref } from "vue";
 import { defineStore } from "pinia";
 import { app_version } from "@/config";
 
-/** 与设置抽屉 Radio 的 value 一致，使用字符串避免 Ant Design 将数字枚举变成字符串导致比较失败。 */
+/** 与设置抽屉 Radio 的 value 一致，使用字符串避免组件库把数字枚举序列化成字符串后比较失败。 */
 export enum PlayMode {
   listen = "listen",
   script = "script",

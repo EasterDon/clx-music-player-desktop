@@ -1,5 +1,5 @@
 import { computed, reactive } from "vue";
-import { message } from "ant-design-vue";
+import { Message } from "@/util/message";
 import { get_app_info, get_music_lyrics } from "@/api";
 import { use_config_store } from "@/store/config";
 import { use_music_store } from "@/store/player";
@@ -53,10 +53,10 @@ export const use_music_selection = (
       music_state.choose = false;
       music_state.lyrics = false;
       if (err instanceof Error) {
-        message.error(err.message);
+        Message.error(err.message);
         return void 0;
       }
-      message.error("请求似乎出错了哦");
+      Message.error("请求似乎出错了哦");
     }
   };
 

@@ -1,7 +1,7 @@
 import { reactive, ref, computed } from "vue";
 import { defineStore } from "pinia";
-import { message } from "ant-design-vue";
 import { cancel_delay, delay } from "@/util";
+import { Message } from "@/util/message";
 import { click } from "@/tauri";
 
 const DEFAULT_PAGE_SIZE = 40;
@@ -104,7 +104,7 @@ export const use_music_store = defineStore("songs", () => {
   /** 是否继续播放 */
   const play = async (song_notation: (string | number)[]) => {
     if (!current_music.value) {
-      message.warn("请先选择一首歌曲哦");
+      Message.warning("请先选择一首歌曲哦");
       return void 0;
     }
     if (continue_play.value) {

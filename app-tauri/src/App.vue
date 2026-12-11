@@ -1,16 +1,6 @@
 <script setup lang="ts">
 import { computed, ref, watch, nextTick, onMounted } from "vue";
-import {
-  Drawer,
-  Badge,
-  Input,
-  Modal,
-  Avatar,
-  ConfigProvider,
-} from "ant-design-vue";
-import zhCN from "ant-design-vue/es/locale/zh_CN";
 import { useBreakpoints } from "@vueuse/core";
-import { MenuUnfoldOutlined } from "@ant-design/icons-vue";
 import MusicList from "@/components/MusicList/index.vue";
 import LyricsPage from "@/components/Lyrics/index.vue";
 import SettingsDrawer from "@/components/SettingsDrawer/index.vue";
@@ -115,108 +105,113 @@ use_app_bootstrap(init_music_list, init_app_info);
 const settings_modal = ref(false);
 const open_settings_modal = () => (settings_modal.value = true);
 
+const version_update = computed(() => {
+  const latest = config_store.app_info.app_version || app_version;
+  return app_version !== latest;
+});
+
 const cover_src = computed(
   () => music_store.current_music?.cover_url ?? "",
 );
 </script>
 
 <template>
-  <ConfigProvider :locale="zhCN">
-    <Drawer
-      v-model:open="settings_modal"
-      placement="left"
-      :closable="false"
-      width="300"
-    >
-      <SettingsDrawer />
-    </Drawer>
+  <a-drawer
+    v-model:visible="settings_modal"
+    placement="left"
+    :closable="false"
+    :header="false"
+    :footer="false"
+    :width="300"
+  >
+    <SettingsDrawer />
+  </a-drawer>
 
+  <div
+    class="main-layout"
+    :class="{
+      mobile: !is_desktop,
+      desktop: is_desktop,
+      'show-lyrics': mobile_show_lyrics,
+      'no-layout-transition': layout_transition_disabled,
+    }"
+  >
     <div
-      class="main-layout"
-      :class="{
-        mobile: !is_desktop,
-        desktop: is_desktop,
-        'show-lyrics': mobile_show_lyrics,
-        'no-layout-transition': layout_transition_disabled,
-      }"
+      class="left-bar list-face"
+      :class="{ mobile: !is_desktop, desktop: is_desktop }"
     >
-      <div
-        class="left-bar list-face"
-        :class="{ mobile: !is_desktop, desktop: is_desktop }"
-      >
-        <div class="settings-open">
-          <Badge :dot="app_version !== config_store.app_info.app_version">
-            <MenuUnfoldOutlined @click="open_settings_modal" class="icon" />
-          </Badge>
-          <Input
-            class="music-filter"
-            allow-clear
-            @update:value="on_music_filter"
-            :placeholder="music_filter_placeholder"
-            style="text-align: center"
-          ></Input>
-        </div>
-
-        <div
-          ref="music_list_container"
-          class="music-list-container"
-          @scroll.passive="on_list_scroll"
-        >
-          <music-list
-            :music_list="music_list_display"
-            @set_current_music="set_current_music"
-          />
-        </div>
-        <PlayerControls
-          v-if="!is_desktop"
-          :is_playing="music_store.is_playing"
-          :play_disabled="!music_store.current_music"
-          :current_time="current_time"
-          :duration="duration"
-          :show_lyrics_toggle="true"
-          @audio_play="audio_play"
-          @audio_pause="audio_pause"
-          @previous_track="previous_track"
-          @next_track="next_track"
-          @seek_progress="seek_progress"
-          @toggle_lyrics_view="open_mobile_lyrics"
+      <div class="settings-open">
+        <a-badge :count="version_update ? 1 : 0" dot>
+          <icon-menu-unfold @click="open_settings_modal" class="icon" />
+        </a-badge>
+        <a-input
+          class="music-filter"
+          allow-clear
+          @update:model-value="on_music_filter"
+          :placeholder="music_filter_placeholder"
+          style="text-align: center"
         />
       </div>
 
-      <lyrics-page
-        :as_pane="is_desktop"
-        class="lyrics-face"
-        ref="lyric_ref"
-        @set_current_music="set_current_music"
-        @progress_change="on_progress_change"
-        @back_to_list="close_mobile_lyrics"
+      <div
+        ref="music_list_container"
+        class="music-list-container"
+        @scroll.passive="on_list_scroll"
+      >
+        <music-list
+          :music_list="music_list_display"
+          @set_current_music="set_current_music"
+        />
+      </div>
+      <PlayerControls
+        v-if="!is_desktop"
+        :is_playing="music_store.is_playing"
+        :play_disabled="!music_store.current_music"
+        :current_time="current_time"
+        :duration="duration"
+        :show_lyrics_toggle="true"
+        @audio_play="audio_play"
+        @audio_pause="audio_pause"
+        @previous_track="previous_track"
+        @next_track="next_track"
+        @seek_progress="seek_progress"
+        @toggle_lyrics_view="open_mobile_lyrics"
       />
     </div>
 
-    <Modal
-      v-model:open="music_store.continue_play"
-      title="自动演奏中..."
-      centered
-      :footer="null"
-      :closable="false"
-      :keyboard="false"
-      :mask-closable="false"
-    >
-      <div class="current-music">
-        <Avatar :size="100" :src="cover_src" />
-        <p style="text-align: center">
-          当前演奏歌曲：{{
-            music_store.current_music ? music_store.current_music.name : ""
-          }}
-        </p>
-        <p style="text-align: center">
-          作者:{{
-            music_store.current_music ? music_store.current_music.author : ""
-          }}
-        </p>
-      </div>
-    </Modal>
-  </ConfigProvider>
+    <lyrics-page
+      :as_pane="is_desktop"
+      class="lyrics-face"
+      ref="lyric_ref"
+      @set_current_music="set_current_music"
+      @progress_change="on_progress_change"
+      @back_to_list="close_mobile_lyrics"
+    />
+  </div>
+
+  <a-modal
+    v-model:visible="music_store.continue_play"
+    title="自动演奏中..."
+    :footer="false"
+    :closable="false"
+    :esc-to-close="false"
+    :mask-closable="false"
+    width="min(520px, calc(100vw - 24px))"
+  >
+    <div class="current-music">
+      <a-avatar :size="100" :src="cover_src" />
+      <p style="text-align: center">
+        当前演奏歌曲：{{
+          music_store.current_music ? music_store.current_music.name : ""
+        }}
+      </p>
+      <p style="text-align: center">
+        作者:{{
+          music_store.current_music ? music_store.current_music.author : ""
+        }}
+      </p>
+    </div>
+  </a-modal>
 </template>
 
 <style lang="less" scoped>
@@ -225,10 +220,13 @@ const cover_src = computed(
   align-items: center;
   justify-content: center;
   gap: 20px;
+  padding: 12px 12px 0;
+  box-sizing: border-box;
 }
 
 .icon {
   font-size: 24px;
+  cursor: pointer;
 }
 
 .main-layout {
@@ -272,7 +270,8 @@ const cover_src = computed(
   box-sizing: border-box;
   flex: 1;
   overflow-x: hidden;
-  overflow-y: scroll;
+  overflow-y: auto;
+  overscroll-behavior: none;
   scrollbar-width: thin;
 }
 

@@ -1,4 +1,4 @@
-import { message } from "ant-design-vue";
+import { Message } from "@/util/message";
 import { register, unregisterAll } from "@tauri-apps/plugin-global-shortcut";
 import { get_music_notation } from "@/api";
 import { is_script_play_mode, type PlayMode } from "@/store/config";
@@ -20,7 +20,7 @@ export const use_global_shortcuts = () => {
 
       if (key === "F1") {
         if (!music_store.current_music) {
-          message.warn("请先选择一首歌曲哦");
+          Message.warning("请先选择一首歌曲哦");
           return void 0;
         }
         try {
@@ -29,7 +29,7 @@ export const use_global_shortcuts = () => {
           );
           await music_store.play(music_notation);
         } catch (err) {
-          message.error(
+          Message.error(
             err instanceof Error ? err.message : "获取谱面失败",
           );
         }
@@ -51,7 +51,7 @@ export const use_global_shortcuts = () => {
         await unregisterAll();
       }
     } catch (err) {
-      message.error(
+      Message.error(
         err instanceof Error
           ? `快捷键注册失败：${err.message}`
           : "快捷键注册失败",

@@ -1,8 +1,11 @@
-import type { SpinProps } from "ant-design-vue";
 import { createSpinComponent } from "./spin";
 
-/** @name 通过交叉类型(&)扩展已有的类型声明 **/
-export type SpinConfig = SpinProps & {
+/** Spin 配置：Arco Spin props + 挂载目标 */
+export type SpinConfig = {
+  size?: number;
+  loading?: boolean;
+  tip?: string;
+  dot?: boolean;
   target?: HTMLElement | string;
 };
 

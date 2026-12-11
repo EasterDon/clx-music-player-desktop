@@ -1,5 +1,6 @@
 import { defineConfig } from "vite";
 import vue from "@vitejs/plugin-vue";
+import { vitePluginForArco } from "@arco-plugins/vite-vue";
 import { readWorkspaceVersion } from "../scripts/sync-version.mjs";
 
 // @ts-expect-error process is a nodejs global
@@ -8,7 +9,13 @@ const app_version = readWorkspaceVersion();
 
 // https://vitejs.dev/config/
 export default defineConfig(async () => ({
-  plugins: [vue()],
+  plugins: [
+    vue(),
+    // 模板中 a-* / icon-* 自动引入组件，并为 import 注入按需样式
+    vitePluginForArco({
+      style: "css",
+    }),
+  ],
   define: {
     __APP_VERSION__: JSON.stringify(app_version),
   },
@@ -16,10 +23,10 @@ export default defineConfig(async () => ({
   envDir: "..",
   // Vite 默认只把 VITE_ 前缀暴露给前端，放开 CLX_ 前缀以支持 CLX_BASE_URL
   envPrefix: ["VITE_", "CLX_"],
-  resolve:{
-    alias:{
-      "@":"/src"
-    }
+  resolve: {
+    alias: {
+      "@": "/src",
+    },
   },
   css: {
     preprocessorOptions: {

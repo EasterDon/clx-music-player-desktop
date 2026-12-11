@@ -1,5 +1,5 @@
 import { onBeforeUnmount, ref } from "vue";
-import { message } from "ant-design-vue";
+import { Message } from "@/util/message";
 import { get_music_list } from "@/api";
 import { use_music_store } from "@/store/player";
 
@@ -63,7 +63,7 @@ export const use_filtered_music_list = () => {
         if (!music_store.finish_list_request(gen, opts.mode)) return;
         const text =
           err instanceof Error ? err.message : "歌曲列表请求失败";
-        message.error(text);
+        Message.error(text);
       } finally {
         if (inflight_key === key) {
           inflight_key = null;

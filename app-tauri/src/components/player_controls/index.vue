@@ -1,12 +1,5 @@
 <script setup lang="ts">
-import { Button, Slider } from "ant-design-vue";
 import { computed } from "vue";
-import {
-  CaretRightOutlined,
-  LeftOutlined,
-  RightOutlined,
-  PauseOutlined,
-} from "@ant-design/icons-vue";
 
 const emit = defineEmits<{
   audio_play: [];
@@ -50,13 +43,13 @@ const format_time = (value?: number) => {
   <div class="player-controls">
     <div class="progress-container">
       <span class="progress-time">{{ format_time(current_time) }}</span>
-      <Slider
+      <a-slider
         class="progress-slider"
         :min="0"
         :max="progress_max"
-        :value="current_time"
+        :model-value="current_time"
         :step="0.1"
-        :tooltip-open="false"
+        :show-tooltip="false"
         :disabled="play_disabled || progress_max <= 0"
         @change="(value) => emit('seek_progress', Number(value))"
       />
@@ -64,13 +57,13 @@ const format_time = (value?: number) => {
     </div>
 
     <div class="player-button-container">
-      <Button shape="circle" @click="emit('previous_track')">
+      <a-button shape="circle" @click="emit('previous_track')">
         <template #icon>
-          <LeftOutlined />
+          <icon-left />
         </template>
-      </Button>
+      </a-button>
 
-      <Button
+      <a-button
         v-show="!is_playing"
         :disabled="play_disabled"
         shape="circle"
@@ -78,34 +71,34 @@ const format_time = (value?: number) => {
         @click="emit('audio_play')"
       >
         <template #icon>
-          <CaretRightOutlined />
+          <icon-caret-right />
         </template>
-      </Button>
-      <Button
+      </a-button>
+      <a-button
         v-show="is_playing"
         shape="circle"
         size="large"
         @click="emit('audio_pause')"
       >
         <template #icon>
-          <PauseOutlined />
+          <icon-pause />
         </template>
-      </Button>
+      </a-button>
 
-      <Button shape="circle" @click="emit('next_track')">
+      <a-button shape="circle" @click="emit('next_track')">
         <template #icon>
-          <RightOutlined />
+          <icon-right />
         </template>
-      </Button>
+      </a-button>
 
-      <Button
+      <a-button
         v-if="show_lyrics_toggle"
         class="lyrics-toggle-btn"
         size="small"
         @click="emit('toggle_lyrics_view')"
       >
         词
-      </Button>
+      </a-button>
     </div>
   </div>
 </template>
@@ -146,11 +139,6 @@ const format_time = (value?: number) => {
   display: flex;
   justify-content: space-evenly;
   align-items: center;
-
-  .button {
-    font-size: 2.5rem;
-    color: gray;
-  }
 }
 
 .lyrics-toggle-btn {
