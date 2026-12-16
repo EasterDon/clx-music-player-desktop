@@ -49,7 +49,7 @@ fn on_main_thread<R: Send>(f: impl FnOnce() -> R + Send) -> R {
 
 #[cfg(target_os = "macos")]
 fn is_main_thread() -> bool {
-    extern "C" {
+    unsafe extern "C" {
         fn pthread_main_np() -> std::os::raw::c_int;
     }
     // SAFETY: pthread_main_np 是 libSystem 提供的无副作用查询函数。

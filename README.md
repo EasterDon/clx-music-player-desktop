@@ -30,7 +30,9 @@
 CLX_BASE_URL=https://你的域名
 ```
 
-接口约定见 `docs/openapi.yaml`、`app-gpui/src/services/api.rs` / `app-tauri/src/api/index.ts`。
+接口约定以服务端仓库为准：  
+[EasterDon/clx-music-player-server](https://github.com/EasterDon/clx-music-player-server) 的 [`openapi/openapi.yaml`](https://github.com/EasterDon/clx-music-player-server/blob/main/openapi/openapi.yaml)。  
+客户端调用见 `app-gpui/src/services/api.rs`、`app-tauri/src/api/index.ts`。
 
 ## 构建
 
