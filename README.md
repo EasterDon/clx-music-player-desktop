@@ -34,6 +34,17 @@ CLX_BASE_URL=https://你的域名
 [EasterDon/clx-music-player-server](https://github.com/EasterDon/clx-music-player-server) 的 [`openapi/openapi.yaml`](https://github.com/EasterDon/clx-music-player-server/blob/main/openapi/openapi.yaml)。  
 客户端调用见 `app-gpui/src/services/api.rs`、`app-tauri/src/api/index.ts`。
 
+## 测试与 CI
+
+离线单测（不启后端）：
+
+```bash
+cargo test -p clx-core
+cargo test -p clx-gpui lyrics
+```
+
+GitHub Actions：推送 / PR 到 `main` 时在 macOS 上跑上述命令（见 [`.github/workflows/test.yml`](./.github/workflows/test.yml)）。
+
 ## 构建
 
 前置依赖：Rust 稳定版、pnpm（Tauri 版需要）。构建前先在根目录创建 `.env`。

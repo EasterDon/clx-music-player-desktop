@@ -85,28 +85,109 @@ pub fn ensure_exists() -> Result<(), String> {
 pub fn save(config: &AppConfig) -> Result<(), String> {
     let dir = config_path();
     std::fs::create_dir_all(&dir).map_err(|e| format!("创建配置目录失败: {e}"))?;
-    std::fs::write(config_file(), format_ini(config))
-        .map_err(|e| format!("写入配置失败: {e}"))?;
+    std::fs::write(config_file(), format_ini(config)).map_err(|e| format!("写入配置失败: {e}"))?;
     Ok(())
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use std::fs;
+    use std::time::{SystemTime, UNIX_EPOCH};
 
-    #[test]
-    fn parse_ini_bool_variants() {
-        let cfg = parse_ini("loadByAdministrator=true\n");
-        assert!(cfg.launch_as_administrator);
-        let cfg = parse_ini("loadByAdministrator=0\n");
-        assert!(!cfg.launch_as_administrator);
+    struct TempDir(PathBuf);
+
+    impl TempDir {
+        fn new(prefix: &str) -> Self {
+            let nanos = SystemTime::now()
+                .duration_since(UNIX_EPOCH)
+                .expect("clock")
+                .as_nanos();
+            let path = std::env::temp_dir().join(format!("{prefix}-{nanos}"));
+            fs::create_dir_all(&path).expect("temp dir");
+            Self(path)
+        }
+    }
+
+    impl Drop for TempDir {
+        fn drop(&mut self) {
+            let _ = fs::remove_dir_all(&self.0);
+        }
     }
 
     #[test]
-    fn parse_ini_ignores_comments_and_blank_lines() {
-        let cfg = parse_ini(
-            "; comment\n\n# also\nloadByAdministrator=yes\n",
-        );
+    fn parse_ini_bool_true_variants() {
+        for raw in ["true", "TRUE", "1", "yes", "Yes", "  yes  "] {
+            let cfg = parse_ini(&format!("loadByAdministrator={raw}\n"));
+            assert!(cfg.launch_as_administrator, "expected true for {raw:?}");
+        }
+    }
+
+    #[test]
+    fn parse_ini_bool_false_variants() {
+        for raw in ["false", "FALSE", "0", "no", "No"] {
+            let cfg = parse_ini(&format!("loadByAdministrator={raw}\n"));
+            assert!(!cfg.launch_as_administrator, "expected false for {raw:?}");
+        }
+    }
+
+    #[test]
+    fn parse_ini_ignores_comments_blank_lines_and_unknown_keys() {
+        let cfg = parse_ini("; comment\n\n# also\nother=1\nloadByAdministrator=yes\n");
         assert!(cfg.launch_as_administrator);
+    }
+
+    #[test]
+    fn parse_ini_strips_bom_and_defaults_on_invalid_bool() {
+        let with_bom = parse_ini("\u{feff}loadByAdministrator=true\n");
+        assert!(with_bom.launch_as_administrator);
+
+        let invalid = parse_ini("loadByAdministrator=maybe\n");
+        assert!(!invalid.launch_as_administrator);
+
+        let missing = parse_ini("");
+        assert_eq!(missing, AppConfig::default());
+    }
+
+    #[test]
+    fn format_ini_round_trips_through_parse() {
+        for flag in [true, false] {
+            let original = AppConfig {
+                launch_as_administrator: flag,
+            };
+            let text = format_ini(&original);
+            assert!(
+                text.contains("loadByAdministrator="),
+                "ini missing key: {text}"
+            );
+            assert_eq!(parse_ini(&text), original);
+        }
+    }
+
+    #[test]
+    fn save_and_load_use_localappdata_config_dir() {
+        let tmp = TempDir::new("clx-core-config");
+        // Rust 2024：环境变量变更需 unsafe；仅测试隔离用。
+        let previous = std::env::var_os("LOCALAPPDATA");
+        unsafe {
+            std::env::set_var("LOCALAPPDATA", &tmp.0);
+        }
+
+        let written = AppConfig {
+            launch_as_administrator: true,
+        };
+        save(&written).expect("save");
+        let loaded = load();
+        assert_eq!(loaded, written);
+
+        let path = tmp.0.join("clx-gpui").join("config.ini");
+        assert!(path.is_file(), "config file should exist at {path:?}");
+        let disk = fs::read_to_string(&path).expect("read config");
+        assert!(disk.contains("loadByAdministrator=true"));
+
+        match previous {
+            Some(v) => unsafe { std::env::set_var("LOCALAPPDATA", v) },
+            None => unsafe { std::env::remove_var("LOCALAPPDATA") },
+        }
     }
 }

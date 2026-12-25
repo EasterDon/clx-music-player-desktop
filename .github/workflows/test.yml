@@ -1,0 +1,19 @@
+name: test
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# GPUI / enigo 在 Linux CI 上系统依赖重且易碎；与日常开发环境对齐，用 macOS 跑离线单测。
+jobs:
+  rust:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: dtolnay/rust-toolchain@stable
+      - uses: Swatinem/rust-cache@v2
+      - name: clx-core
+        run: cargo test -p clx-core
+      - name: clx-gpui lyrics
+        run: cargo test -p clx-gpui lyrics

@@ -35,9 +35,13 @@ fn tag_times_in_line(line: &str) -> Vec<f64> {
     let mut times = Vec::new();
     let mut i = 0usize;
     while i < line.len() {
-        let Some(rel) = line[i..].find('[') else { break };
+        let Some(rel) = line[i..].find('[') else {
+            break;
+        };
         let s = i + rel;
-        let Some(rel2) = line[s + 1..].find(']') else { break };
+        let Some(rel2) = line[s + 1..].find(']') else {
+            break;
+        };
         let inner = &line[s + 1..s + 1 + rel2];
         if let Some(t) = parse_tag_time(inner) {
             times.push(t);
@@ -111,6 +115,22 @@ mod tests {
         assert_eq!(lines.len(), 2);
         assert!((lines[0].time - 1.0).abs() < f64::EPSILON);
         assert_eq!(lines[0].content, "hello");
+        assert!((lines[1].time - 2.0).abs() < f64::EPSILON);
+        assert_eq!(lines[1].content, "world");
+    }
+
+    #[test]
+    fn parse_lrc_skips_blank_and_non_timed_lines() {
+        let lines = parse_lrc_text("[ti:song]\n\n[00:01.50]keep\nplain text\n");
+        assert_eq!(lines.len(), 1);
+        assert!((lines[0].time - 1.5).abs() < f64::EPSILON);
+        assert_eq!(lines[0].content, "keep");
+    }
+
+    #[test]
+    fn parse_lrc_empty_input_yields_no_lines() {
+        assert!(parse_lrc_text("").is_empty());
+        assert!(parse_lrc_text("\n\n").is_empty());
     }
 
     #[test]
@@ -125,5 +145,10 @@ mod tests {
         assert_eq!(lyric_index_at_time_from(&lines, 10.5, 1), Some(2));
         assert_eq!(lyric_index_at_time_from(&lines, 1.0, 2), Some(0));
         assert_eq!(lyric_index_at_time_from(&lines, -1.0, 0), None);
+    }
+
+    #[test]
+    fn lyric_index_empty_lines_is_none() {
+        assert_eq!(lyric_index_at_time_from(&[], 1.0, 0), None);
     }
 }
