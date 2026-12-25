@@ -1,6 +1,6 @@
 use global_hotkey::{
     hotkey::{Code, HotKey},
-    GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState,
+    Error as HotkeyError, GlobalHotKeyEvent, GlobalHotKeyManager, HotKeyState,
 };
 
 #[derive(Clone, Copy)]
@@ -24,8 +24,18 @@ impl RegisteredScriptHotkeys {
     }
 }
 
+fn map_hotkey_error(action: &str, err: HotkeyError) -> String {
+    match err {
+        // 0.10+：macOS 独占注册；键已被占用时明确提示，避免静默无响应。
+        HotkeyError::AlreadyRegistered(key) => {
+            format!("{action}失败：快捷键已被其他程序占用 ({key:?})")
+        }
+        other => format!("{action}失败: {other}"),
+    }
+}
+
 pub fn try_init() -> Result<GlobalHotKeyManager, String> {
-    GlobalHotKeyManager::new().map_err(|e| format!("全局快捷键初始化失败: {e}"))
+    GlobalHotKeyManager::new().map_err(|e| map_hotkey_error("全局快捷键初始化", e))
 }
 
 pub fn register_script_hotkeys(
@@ -35,10 +45,10 @@ pub fn register_script_hotkeys(
     let f2 = HotKey::new(None, Code::F2);
     manager
         .register(f1)
-        .map_err(|e| format!("注册 F1: {e}"))?;
+        .map_err(|e| map_hotkey_error("注册 F1", e))?;
     manager
         .register(f2)
-        .map_err(|e| format!("注册 F2: {e}"))?;
+        .map_err(|e| map_hotkey_error("注册 F2", e))?;
     Ok(RegisteredScriptHotkeys { f1, f2 })
 }
 
@@ -48,10 +58,10 @@ pub fn unregister_script_hotkeys(
 ) -> Result<(), String> {
     manager
         .unregister(keys.f1)
-        .map_err(|e| format!("注销 F1: {e}"))?;
+        .map_err(|e| map_hotkey_error("注销 F1", e))?;
     manager
         .unregister(keys.f2)
-        .map_err(|e| format!("注销 F2: {e}"))?;
+        .map_err(|e| map_hotkey_error("注销 F2", e))?;
     Ok(())
 }
 

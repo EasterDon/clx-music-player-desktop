@@ -20,16 +20,16 @@ enable-elevated-update-task = false
 [target.'cfg(windows)'.build-dependencies]
 winres = "0.1"
 image = { version = "0.25", default-features = false, features = ["png"] }
-ico = "0.5"
+ico = "0.6"
 
 [dependencies]
 clx-core = { path = "../crates/clx-core" }
 # gpui-kit 是 GPUI 的门面 crate：`gpui_kit::*` 即 gpui，另有 base / component / assets 分层。
-# 应用不再直接依赖 gpui，引擎版本由 gpui-kit 统一决定。
-gpui-kit = "0.13.0"
+# 1.x 默认后端为官方 GPUI 0.3；应用不再直接依赖 gpui，引擎版本由 gpui-kit 统一决定。
+gpui-kit = "1.1.0"
 serde = { version = "^1", features = ["derive"] }
 serde_json = "^1"
 ureq = { version = "^3.3.0", features = ["json"] }
 kira = { version = "^0.12.0", features = ["mp3"] }
 mp3-duration = "^0.1.10"
-global-hotkey = "^0.8"
+global-hotkey = "^0.11"
